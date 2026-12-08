@@ -46,5 +46,6 @@
 ## 4. Consistency & Missing Information Notes
 
 - **Cross-Document Consistency Check:** All 18 required consistency checks passed with zero contradictions.
-- **Missing External Artifact Noted:** The standalone Bus Kit Entry HTML reference mentioned in requirements is not currently present in the workspace (`C:\Users\ramaw\Desktop\New folder\LDRManage`); all functional rules specified in the requirements were documented in `DAILY_BUS_SUPPLIES_RULES.md`.
-- **Next Step:** Review `PENDING_DECISIONS.md` and grant explicit approval before starting **Part 0.3 — Database Architecture**.
+- **UI Prototype Audited:** Inspected the user-supplied `Bus Kit Entry.html` UI reference (`C:\Users\ramaw\Downloads\Bus Kit Entry.html`) and recorded its exact UX findings and mandatory Laravel backend alignments in `DAILY_BUS_SUPPLIES_RULES.md` (§7).
+- **Consolidated in Part 0.2.1:** Updated with business-owner clarifications (3 booking types, Other Office Ledger, Office Expenses & Monthly Net Income, Confidential Owner PDF, Multi-bus & flexible period vouchers, Cancellation conflict & Payment corrections) — see [PART_0_2_1_HANDOVER.md](../PART_0_2_1_BUSINESS_RULES_CONSOLIDATION/PART_0_2_1_HANDOVER.md).
+- **Next Step:** Review `PENDING_DECISIONS.md` / `PENDING_DECISIONS_REVIEW.md` and grant explicit approval before starting **Part 0.3 — Database Architecture**.

@@ -58,14 +58,20 @@ The accounting model must explicitly distinguish and never merge:
 13. Owner Payable (after supply deductions)
 14. Agency Commission Receivable (where applicable)
 
-## 4. Owner Settlement Rules (**APPROVED** / **PENDING APPROVAL**)
+## 4. Owner Payment Entries & Pre-Voucher Partial Payments (**APPROVED** — Updated in Part 0.2.1)
 
 - Owner settlements are **independent financial transactions** (**APPROVED**).
-- Each settlement record must track (**APPROVED**):
-  - Settlement date
-  - Payment amount
-  - Payment mode
-  - Related Bus Number
-  - Related Voucher (where applicable)
-  - Remaining owner payable balance
-- Exact settlement approval workflow, partial settlement handling, opening balance carry-forward, and settlement correction rules are **PENDING APPROVAL** (`DEC-S01`–`DEC-S05`).
+- **No separate approval workflow** is required for Owner payment entries (`DEC-S01` **Resolved**).
+- **Partial Payments Before Voucher End (`DEC-S02` Resolved):**
+  - An Owner may receive multiple partial payments before the voucher period ends (e.g., Owner `Abhishek`, Bus `123`, Period `1–10 December`, Net Payable `₹20,000`, partial payout `₹10,000` on `7 December` → Remaining `₹10,000`).
+  - Recording a partial payment **must NOT create a new voucher**.
+  - Each payment records: `Payment Date`, `Amount`, `Payment Mode`, `Reference`, `Notes`, and Owner/Bus accounting context.
+  - Final vouchers must display all relevant earlier payments with exact payment dates and amounts and calculate Remaining Payable automatically.
+
+## 5. Opening Balances, Carry-Forward & Other Office Ledger Separation (**APPROVED** — Resolved in Part 0.2.3)
+
+- **Zero Opening Balances (`DEC-S03` Resolved):** All Owner ledgers start from zero (`₹0`); no historical opening balances are required at initial go-live.
+- **Separate Unpaid Prior Balances (`DEC-S04` Resolved):** Previous period unpaid balances are **displayed separately in the Owner Ledger** and must **NOT** be automatically added to the current period's voucher payable.
+- **Bus Owner Ledger vs Other Office Ledger:** Bus Owner Ledger applies ONLY to Direct Office and Agent bookings on buses in Bus Master. `Other Office Bookings` (`10%` LDR + `90%` Other Office) go strictly to the **Other Office Ledger** and have **NO relationship with the Bus Owner Ledger**.
+- **Other Office Ledger Features:** Separate **Other Office Ledger** with office-wise filters, date-wise entries, `Total Payable`, `Paid Amount`, `Remaining Balance`, partial settlements, `Settled / Cleared` status, and a manual **settlement toggle** *(Other Office Voucher/PDF is a Future Enhancement)*.
+- **Other Office Booking Deletion & Overpayment (`DEC-O01` Resolved):** If an Other Office booking is permanently deleted after payment, **keep the received payment record**, recalculate payable, and show the excess amount as a **credit balance in that Other Office Ledger**. This credit may offset future payable for the **same Other Office** only and must **never** be transferred to an Owner Ledger.

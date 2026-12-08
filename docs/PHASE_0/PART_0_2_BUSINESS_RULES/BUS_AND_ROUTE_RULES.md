@@ -27,17 +27,16 @@
 ### 2.1 Core Bus Record (**APPROVED**)
 Each physical bus operating for the agency must have a Bus Master record capturing:
 - **Bus Number / Registration Number** (primary reporting key)
-- **Associated Bus Owner** (mandatory ownership link)
+- **Associated Bus Owner** (mandatory ownership link — Owner Name is automatically identified from the selected Bus Number)
 - **Bus Status** (e.g., active/inactive)
-- **Current Route Assignment**
+- **No Permanently Fixed Route:** A bus does **not** have a permanently fixed route; the same bus may operate on different routes at different times.
 - Additional operational attributes as finalized in Part 0.3 (**PROPOSED**)
 
-### 2.2 Bus-to-Route Assignment History (**APPROVED**)
-A bus may operate on different routes during different periods. Therefore:
-1. Bus-to-route assignments must be maintained as **historical records** with an **effective date** (and end/superseded date when changed).
-2. Previous route assignments **must never be overwritten or deleted** when a bus moves to a new route.
-3. Historical reports for past periods must reflect the route assignment that was active during that period.
-4. Reassigning a bus to a new route **must never alter** the route classification of previously created bookings, supply records, or vouchers.
+### 2.2 Booking-Level Route & Bus Selection (**APPROVED** — Updated in Part 0.2.1)
+Because a bus does not have a permanently fixed route:
+1. During **every booking**, **Route** and **Bus Number** are selected **separately**.
+2. Once the **Bus Number** is selected, the **Owner Name** is automatically identified from Bus Master.
+3. If optional route assignment history is tracked for scheduling reference, previous records must never be overwritten or deleted, and **route changes must never alter historical bookings, supply records, or vouchers**.
 
 ### 2.3 Historical Snapshot Rule (**APPROVED**)
 Whenever a booking, payment-linked settlement calculation, or financial voucher is created:
@@ -46,8 +45,8 @@ Whenever a booking, payment-linked settlement calculation, or financial voucher 
 
 ---
 
-## 3. Open Decisions (`PENDING APPROVAL`)
+## 3. Resolved Decisions (Part 0.2.1 & Part 0.2.3)
 
-- Whether a bus can hold overlapping/multiple active route assignments for the same effective period (`DEC-R01` in [PENDING_DECISIONS.md](PENDING_DECISIONS.md)).
-- Ownership transfer rules for historical vs future transactions (`DEC-R02`).
-- Bus registration/number correction or renumbering rules (`DEC-R03`).
+- `DEC-R01` (Overlapping Route Assignments): **RESOLVED (Part 0.2.1)** — A bus has no permanently fixed route; Route and Bus Number are selected separately per booking.
+- `DEC-R02` (Ownership Transfer Rules): **RESOLVED (Part 0.2.3)** — Historical bookings, supplies, and finalized vouchers retain their **transaction-time Owner snapshot**. Bus Master is updated for future transactions. A separate Bus Ownership History table is **not required** in the initial release.
+- `DEC-R03` (Bus Number Change / Update): **RESOLVED (Part 0.2.3)** — **Bus Number can be edited by Admin.** Historical transaction snapshots retain the **old Bus Number**.

@@ -4,43 +4,42 @@
 
 ---
 
-## 1. Voucher Grouping & Frequency (**APPROVED**)
+## 1. Voucher Grouping & Flexible Periods (**APPROVED** — Updated in Part 0.2.1)
 
-### 1.1 Supported Frequencies
-- **Weekly Voucher**
-- **Monthly Voucher**
+### 1.1 Supported Period Selections
+Voucher reporting is **not** restricted to fixed calendar dates. Supported period options:
+- **Last 7 Days** (weekly quick filter)
+- **Last 10 Days**
+- **One Month** (monthly quick filter)
+- **Custom Date Range** (`From Date` to `To Date`)
 
-### 1.2 Primary Grouping Key
-Every voucher is generated from:
-- **Bus Number** (primary grouping key)
-- **Selected Period** (`period_start_date` to `period_end_date`)
-- Relevant confirmed booking & payment records for that Bus Number within the period
-- Applicable snapshotted commissions
-- Actual daily supply issue records (`Bedsheet`, `Water Bottle`) for that Bus Number within the period
+### 1.2 Primary Grouping & Sequential Period Rules (`DEC-V01`, `DEC-V02` Resolved)
+- **Single-Bus Initially:** Owner Vouchers are generated **separately for each Bus Number** (one Bus Number per voucher). Multiple-bus consolidated Owner Vouchers are a **Future Enhancement** (`DEC-V01`).
+- **Sequential Periods:** Normal voucher periods run sequentially (e.g., `1–7 December`, `8–14 December`, `15–21 December`). Once a date-range voucher is created, the **same date range must not be created again** through normal workflow; the UI displays whether a voucher for the selected period **already exists**.
+- **No Complex Overlap Locking:** Complex overlapping-period locking is not required initially; duplicate entries or exceptional adjustments are handled manually.
+- **Route Name Role:** Route Name(s) operated during the period appear as supporting classification metadata from booking snapshots, never replacing Bus Number as the primary anchor.
 
-**Route Name Role:** Route Name(s) operated by the bus during the voucher period may appear as **supporting classification metadata**, but must never replace Bus Number as the grouping anchor.
+## 2. Internal Admin/Accounts View vs Confidential Owner-Facing PDF (**APPROVED** — Added in Part 0.2.1)
 
-## 2. Required Voucher Contents (**APPROVED**)
+### 2.1 Strict Confidentiality on Owner-Facing PDF
+The **Owner-facing Voucher PDF** shared with the Bus Owner **MUST NEVER disclose**:
+- LDR Office Commission percentage (`10%`, `5%`, etc.)
+- LDR Office Commission amount (`₹`)
+- Internal commission calculations or internal profit details
 
-Each Bus-Number-Wise voucher must clearly display:
-1. Voucher Number
-2. **Bus Number**
-3. Bus Owner (as associated for the period/transactions)
-4. Route classification (supporting info from period snapshots)
-5. Period Start Date & Period End Date
-6. Gross Ticket Fare
-7. Commission details (Agency Commission, Agent Commission where applicable, Total Commission)
-8. Net Owner Payable before supply deductions
-9. Bedsheet quantity (actual sets issued)
-10. Bedsheet rate (`₹400` historical rate)
-11. Bedsheet deduction (`qty × rate`)
-12. Water Bottle quantity (actual kits issued)
-13. Water Bottle rate (`₹150` historical rate)
-14. Water Bottle deduction (`qty × rate`)
-15. Final Owner Payable
-16. Previous settlements / direct owner receipts within the relevant accounting process (where applicable — treatment of opening balances and prior settlements `PENDING APPROVAL` in `DEC-S03`, `DEC-S04`)
-17. Remaining payable amount
-18. Voucher generation date
+Internal Admin/Accounts views remain separate and display Gross Fare, commission calculations, supplies, owner payable, payment history, and remaining balance.
+
+### 2.2 Required Owner-Facing PDF Contents
+The Owner-facing PDF must display:
+1. LDR Travels branding, Voucher Title, Voucher Number, Issue Date, and Voucher Status (`Draft / Pending`, `Finalized`, `Reopened`, `Settled / Cleared`)
+2. Voucher Period (`Start Date` – `End Date`)
+3. Owner Name and **Bus Number(s)** (with bus-wise breakdown when consolidated across multiple buses)
+4. Route details (from period booking snapshots)
+5. **Total trips / journey count** (`DEC-V03` **Resolved** = distinct `Bus + Travel Date + Route` combinations; multiple bookings on the same combination count as 1 trip) and **Total seats booked** (`SUM(number_of_seats)`)
+6. **Net Owner Payable** *(before supply deductions — no commission lines shown)*
+7. Actual Bedsheet deductions (`qty × ₹400`), Actual Water Bottle deductions (`qty × ₹150`), and other approved actual supply deductions if applicable
+8. Previous payments with **exact payment dates and amounts** and Total amount already paid
+9. **Final Remaining Payable**
 
 ## 3. Approved Voucher Calculation Example (**APPROVED**)
 
@@ -53,12 +52,9 @@ Each Bus-Number-Wise voucher must clearly display:
   - Water Bottle Usage: `5 kits × ₹150 =` **`₹750`**
 - **Final Owner Payable:** `₹45,000 - ₹2,000 - ₹750 =` **`₹42,250`**
 
-## 4. Historical Voucher Immutability (**APPROVED**)
+## 4. Voucher Lifecycle, Immutability, Snapshot Protection & Reopening (**APPROVED** — Resolved in Part 0.2.3)
 
-Once a voucher is finalized, its figures **must never silently change** due to:
-- Later bus-to-route reassignments
-- Future commission rate changes
-- Future supply rate changes
-- Later Bus Owner Master edits
-
-Any post-finalization correction must follow a **traceable correction/reopening workflow** (`DEC-S05` **PENDING APPROVAL**).
+- **Lifecycle & Settlement Tracking:** Tracks `Draft / Pending`, `Finalized`, `Reopened`, and `Settled / Not Settled` status.
+- **Historical Snapshot Protection (`DEC-SP04` Option A Resolved):** Once **Finalized**, a voucher preserves its original financial snapshot and must never automatically recalculate due to later bus/route changes, Bus Number edits, Owner updates, commission changes, or supply edits/deletions (e.g., editing a ₹400 supply to ₹300 updates current ledger calculations immediately, while the existing finalized voucher continues showing ₹400 until reopened).
+- **Admin-Only Reopening (`DEC-S05` Resolved):** Finalized vouchers are **never** automatically reopened; **only Admin** can reopen a finalized voucher to permit revised calculations and regeneration/refinalization. Reopening must preserve all previously recorded Owner payments intact and never duplicate earlier payments.
+- **Separate Unpaid Prior Balances (`DEC-S04` Resolved):** Previous period unpaid balances display separately in the Owner Ledger and are **not** automatically added to a new period's voucher payable.
