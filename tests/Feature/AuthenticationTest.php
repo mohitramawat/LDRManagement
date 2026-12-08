@@ -6,6 +6,8 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -37,10 +39,8 @@ class AuthenticationTest extends TestCase
         $this->get(route('dashboard'))->assertRedirect(route('login'));
     }
 
-    public function test_user_can_login_and_logout_when_otp_is_disabled(): void
+    public function test_user_can_login_and_logout_with_standard_fortify(): void
     {
-        config(['otp.enabled' => false]);
-
         $user = User::factory()->create([
             'password' => Hash::make('SecretPass123!'),
         ]);
@@ -53,7 +53,10 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($user);
         $response->assertRedirect(route('dashboard'));
 
-        $this->get(route('dashboard'))->assertOk()->assertSee($user->name);
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee($user->name)
+            ->assertSee('Standard Password Session');
 
         $logoutResponse = $this->post(route('logout'));
         $this->assertGuest();
@@ -76,34 +79,68 @@ class AuthenticationTest extends TestCase
         $response->assertSessionHasErrors('email');
     }
 
-    public function test_forgot_password_page_loads_and_accepts_reset_request(): void
+    public function test_forgot_password_and_password_reset_work(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create([
+            'password' => Hash::make('OldPassword123!'),
+        ]);
 
         $this->get(route('password.request'))
             ->assertOk()
             ->assertSee('Reset Your Password');
 
-        $response = $this->post(route('password.email'), [
+        $this->post(route('password.email'), [
             'email' => $user->email,
+        ])->assertSessionHasNoErrors();
+
+        $token = Password::createToken($user);
+
+        $this->get(route('password.reset', ['token' => $token, 'email' => $user->email]))
+            ->assertOk()
+            ->assertSee('Set New Password');
+
+        $resetResponse = $this->post(route('password.update'), [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'NewPassword123!',
+            'password_confirmation' => 'NewPassword123!',
         ]);
 
-        $response->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('password_reset_tokens', [
-            'email' => $user->email,
-        ]);
+        $resetResponse->assertSessionHasNoErrors();
+        $this->assertTrue(Hash::check('NewPassword123!', $user->fresh()->password));
     }
 
-    public function test_base_roles_can_be_seeded_and_assigned(): void
+    public function test_role_based_authorization_works(): void
     {
         $this->seed(RoleSeeder::class);
 
-        $user = User::factory()->create();
-        $user->assignRole('Admin');
-
-        $this->assertTrue($user->hasRole('Admin'));
         $this->assertDatabaseHas('roles', ['name' => 'Admin']);
         $this->assertDatabaseHas('roles', ['name' => 'Booking Staff']);
         $this->assertDatabaseHas('roles', ['name' => 'Accounts Staff']);
+
+        Route::middleware(['web', 'auth', 'role:Admin'])->get('/_test-admin-only', fn () => response('OK'));
+
+        $staff = User::factory()->create();
+        $staff->assignRole('Booking Staff');
+        $this->actingAs($staff)->get('/_test-admin-only')->assertForbidden();
+
+        $admin = User::factory()->create();
+        $admin->assignRole('Admin');
+        $this->actingAs($admin)->get('/_test-admin-only')->assertOk();
+    }
+
+    public function test_no_otp_routes_or_middleware_remain_active(): void
+    {
+        $this->assertFalse(Route::has('otp.verify'));
+        $this->assertFalse(Route::has('otp.verify.submit'));
+        $this->assertFalse(Route::has('otp.resend'));
+        $this->assertArrayNotHasKey('otp.verified', app('router')->getMiddleware());
+
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $this->get('/verify-otp')->assertNotFound();
+        $this->post('/verify-otp', ['otp' => '123456'])->assertNotFound();
+        $this->post('/verify-otp/resend')->assertNotFound();
     }
 }

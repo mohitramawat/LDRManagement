@@ -5,29 +5,19 @@ ldr-travels/
 ├── app/
 │   ├── Actions/Fortify/              # Fortify action classes
 │   ├── Http/
-│   │   ├── Controllers/Auth/
-│   │   │   └── EmailOtpController.php
-│   │   ├── Middleware/
-│   │   │   └── EnsureEmailOtpVerified.php
-│   │   └── Responses/
-│   │       └── LoginResponse.php
-│   ├── Mail/
-│   │   └── LoginOtpMail.php
+│   │   └── Controllers/
+│   │       └── Controller.php
 │   ├── Models/
-│   │   ├── EmailOtp.php
 │   │   └── User.php                  # Implements MustVerifyEmail, uses HasRoles
-│   ├── Providers/
-│   │   ├── AppServiceProvider.php
-│   │   └── FortifyServiceProvider.php
-│   └── Services/
-│       └── EmailOtpService.php
+│   └── Providers/
+│       ├── AppServiceProvider.php
+│       └── FortifyServiceProvider.php
 ├── bootstrap/
-│   ├── app.php                       # Middleware aliases (otp.verified, role, permission)
+│   ├── app.php                       # Middleware aliases (role, permission, role_or_permission)
 │   └── providers.php
 ├── config/
 │   ├── database.php                  # InnoDB engine configured
 │   ├── fortify.php                   # Registration disabled; reset & verification enabled
-│   ├── otp.php                       # Optional Email OTP configuration
 │   └── permission.php                # Spatie Permission configuration
 ├── database/
 │   ├── migrations/
@@ -36,8 +26,7 @@ ldr-travels/
 │   │   ├── 0001_01_01_000002_create_jobs_table.php
 │   │   ├── 2026_12_08_064642_add_two_factor_columns_to_users_table.php
 │   │   ├── 2026_12_08_064643_create_passkeys_table.php
-│   │   ├── 2026_12_08_064720_create_permission_tables.php
-│   │   └── 2026_12_08_070000_create_email_otps_table.php
+│   │   └── 2026_12_08_064720_create_permission_tables.php
 │   └── seeders/
 │       ├── DatabaseSeeder.php
 │       └── RoleSeeder.php
@@ -60,14 +49,11 @@ ldr-travels/
 │       │   ├── forgot-password.blade.php
 │       │   ├── login.blade.php
 │       │   ├── reset-password.blade.php
-│       │   ├── verify-email.blade.php
-│       │   └── verify-otp.blade.php
+│       │   └── verify-email.blade.php
 │       ├── components/public/
 │       │   ├── footer.blade.php
 │       │   ├── navbar.blade.php
 │       │   └── top-bar.blade.php
-│       ├── emails/
-│       │   └── login-otp.blade.php
 │       ├── layouts/
 │       │   ├── app.blade.php         # Private management layout
 │       │   ├── auth.blade.php        # Authentication card layout
@@ -82,6 +68,5 @@ ldr-travels/
 └── tests/
     └── Feature/
         ├── AuthenticationTest.php
-        ├── EmailOtpTest.php
         └── PublicWebsiteTest.php
 ```

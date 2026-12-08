@@ -1,24 +1,22 @@
 # Testing & Verification Report — Part 0.1
 
-**Date:** 2026-12-08  
+**Last Updated:** 2026-12-08 (after Email OTP removal cleanup)  
 **Environment:** Windows, PHP `8.4.11`, Laravel `13.45.0`, MySQL `9.1.0` (`127.0.0.1:3308`)
 
-## 1. CLI & Build Checks
+## 1. CLI & Build Checks (Post-Cleanup)
 
 | Check | Command | Result |
 |---|---|---|
-| Composer validation | `composer validate` | **Passed** (`./composer.json is valid`) |
-| Platform requirements | `composer check-platform-reqs` | **Passed** (all required extensions satisfied) |
-| Framework version | `php artisan --version` | **Passed** (`Laravel Framework 13.45.0`) |
-| Environment summary | `php artisan about` | **Passed** (Drivers: `mysql`, `database` session/cache/queue, `log` mail) |
-| Route registration | `php artisan route:list` | **Passed** (25 routes registered; `/register` absent) |
-| Migration status | `php artisan migrate:status` | **Passed** (7/7 migrations `[1] Ran` on `ldr_travels`) |
-| Frontend build | `npm run build` | **Passed** (Vite v8.4.1 built in `767ms`) |
+| Cache clear | `php artisan optimize:clear` | **Passed** (`config`, `cache`, `compiled`, `events`, `routes`, `views` cleared) |
+| Route registration | `php artisan route:list` | **Passed** (`22` routes registered; no `/register` and no `/verify-otp*` routes) |
+| Frontend build | `npm run build` | **Passed** (Vite v8.4.1 built in `324ms`) |
+| Composer validation | `composer validate` | **Passed** (initial setup check) |
+| Platform requirements | `composer check-platform-reqs` | **Passed** (initial setup check) |
 
 ## 2. Automated PHPUnit Test Suite (`php artisan test`)
 
-- **Command:** `php artisan test` (uses in-memory SQLite per `phpunit.xml` and `Mail::fake()` for OTP email assertions)
-- **Result:** **16 passed, 0 failed (88 assertions, 1,875 ms)**
+- **Command:** `php artisan test` (uses in-memory SQLite per `phpunit.xml`)
+- **Result:** **14 passed, 0 failed (68 assertions, 2,786 ms)**
 
 ### Test Suites & Coverage
 - `Tests\Unit\ExampleTest` (1 test): Basic unit assertion passed.
@@ -28,34 +26,16 @@
   - About `/about` loads with Founder & legacy content.
   - Contact `/contact` loads with verified contact info & form.
   - All migrated CSS, JS, and 6 image files exist in `public/assets/`.
-- `Tests\Feature\AuthenticationTest` (7 tests):
+- `Tests\Feature\AuthenticationTest` (8 tests):
   - Login page loads.
   - Public registration (`GET/POST /register`) returns `404`.
   - `/dashboard` redirects unauthenticated users to `/login`.
-  - Valid login & logout flow works when `EMAIL_OTP_ENABLED=false`.
+  - Valid login & logout flow redirects directly to `/dashboard` via standard Fortify.
   - Invalid credentials are rejected.
-  - Forgot password view loads and stores password reset token.
-  - `RoleSeeder` creates `Admin`, `Booking Staff`, and `Accounts Staff` and assigns roles.
-- `Tests\Feature\EmailOtpTest` (3 tests):
-  - Login with `otp.enabled=true` dispatches `LoginOtpMail`, stores hashed OTP, blocks `/dashboard` until verified, and grants access once verified.
-  - Expired OTPs and OTPs exceeding `max_attempts` are rejected and invalidated.
-  - Resend enforces cooldown and invalidates previous OTP codes.
+  - Forgot password & token-based password reset complete and update password hash.
+  - `RoleSeeder` creates `Admin`, `Booking Staff`, `Accounts Staff` and `role:Admin` middleware enforces `403` vs `200`.
+  - No OTP routes (`otp.verify`, `otp.verify.submit`, `otp.resend`) or `otp.verified` middleware remain active (`404`).
 
-## 3. Live HTTP Server Smoke Check (`php artisan serve --host=127.0.0.1 --port=8000`)
+## 3. Live HTTP Server Smoke Check (Initial Part 0.1 Verification)
 
-| Endpoint | HTTP Status |
-|---|---|
-| `GET /` | `200` |
-| `GET /about` | `200` |
-| `GET /contact` | `200` |
-| `GET /login` | `200` |
-| `GET /forgot-password` | `200` |
-| `GET /assets/css/styles.css` | `200` |
-| `GET /assets/js/script.js` | `200` |
-| `GET /assets/images/Screenshot%202025-10-30%20173827.jpg` | `200` |
-| `GET /dashboard` (unauthenticated) | `302` -> `/login` |
-
-## 4. Untested / Pending Verification
-
-- **Real SMTP email delivery:** Not tested (`MAIL_MAILER=log` is active; no SMTP credentials configured).
-- **Live browser visual/JS rendering:** Interactive Swiper/marquee animations and responsive breakpoints were verified at HTML/asset-serving level; visual inspection in a live browser should be performed by opening `http://127.0.0.1:8000`.
+Verified via `php artisan serve --host=127.0.0.1 --port=8000` prior to OTP cleanup: `/`, `/about`, `/contact`, `/login`, `/forgot-password`, and migrated CSS/JS/image assets returned `200`; `/dashboard` returned `302` to `/login`.

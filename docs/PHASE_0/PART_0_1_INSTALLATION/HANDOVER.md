@@ -2,8 +2,8 @@
 
 **Project:** Shri L.D. Ramawat Travels Management System (`ldr-travels`)  
 **Phase / Part:** Phase 0 — Part 0.1 (Environment Setup, Laravel Installation, Existing Website Integration & Auth Foundation)  
-**Date:** 2026-12-08  
-**Status:** Complete (awaiting user review and approval before Part 0.2)
+**Date:** 2026-12-08 (Updated after Email OTP removal cleanup)  
+**Status:** Complete (awaiting user review and approval before Part 0.2 or optional `email_otps` table drop)
 
 ---
 
@@ -12,7 +12,7 @@
 - **Laravel Version:** `13.45.0` (`laravel/laravel v13.11.0`)
 - **PHP Version:** `8.4.11` (`C:\php\php.exe`)
 - **Project Path:** `C:\Users\ramaw\Desktop\New folder\LDRManage\ldr-travels`
-- **Git Status:** Initialized (`git init`); `.env`, `vendor/`, `node_modules/`, and `public/build/` are excluded via `.gitignore`; nothing committed or pushed.
+- **Remote Repository:** `https://github.com/mohitramawat/LDRManagement.git` (`main` pushed at `f89fbae`; local cleanup changes ready for your review/commit)
 
 ## 2. Installed Dependencies
 
@@ -27,23 +27,24 @@
 - **Migrated Assets:** `styles.css`, `script.js`, `packages.js`, and 6 fleet images under `public/assets/`.
 - **Navigation Update:** Added non-intrusive `Login` / `Dashboard` link; mapped missing `packages.html` and `booking.html` links to `/#destinations` and `/#booking`.
 
-## 4. Authentication, Roles & Optional OTP
+## 4. Authentication & Roles (OTP Removed)
 
-- **Fortify:** Login, logout, password reset, email verification, session management, CSRF, and rate limiting configured. Public registration (`/register`) is disabled (`404`).
+- **Email OTP:** **Removed by user decision** — all OTP config, service, controller, middleware, response, mailable, model, views, routes, `.env`/`.env.example` variables, and tests were deleted.
+- **Fortify (Standard Password Auth):** Login, logout, password reset, email verification (`MustVerifyEmail`), session regeneration, CSRF, and login rate limiting (`5/min`) configured; successful login redirects directly to `/dashboard`. Public registration (`/register`) is disabled (`404`).
 - **Roles (Spatie):** `Admin`, `Booking Staff`, and `Accounts Staff` seeded via `RoleSeeder`.
-- **Optional Email OTP:** Implemented via `config/otp.php`, `EmailOtpService`, `EmailOtpController`, `EnsureEmailOtpVerified`, and `LoginResponse`. Disabled by default (`EMAIL_OTP_ENABLED=false`). Uses hashed single-use codes, expiry, attempt limits, cooldown, and rate limiting.
 
 ## 5. Database & Frontend Build
 
-- **Database:** MySQL `9.1.0` (`ldr_travels` at `127.0.0.1:3308`, `InnoDB`, `utf8mb4_unicode_ci`). All 7 migrations ran and `RoleSeeder` completed.
-- **Frontend Build:** `npm run build` succeeded cleanly (`public/build/manifest.json`).
+- **Database:** MySQL `9.1.0` (`ldr_travels` at `127.0.0.1:3308`, `InnoDB`, `utf8mb4_unicode_ci`).
+- **Unused Database Artifact:** The previously executed `email_otps` table (and its `2026_12_08_070000_create_email_otps_table` row in `migrations`) remains untouched in `ldr_travels` per safety rules — awaiting explicit approval before dropping.
+- **Frontend Build:** `npm run build` succeeded cleanly after cleanup (`324ms`, `public/build/manifest.json`).
 
 ## 6. Verification & Pending Items
 
-- **Automated Tests:** `php artisan test` passed **16/16 tests (88 assertions)** on SQLite `:memory:` with `Mail::fake()`.
-- **Live HTTP Smoke Check:** `/`, `/about`, `/contact`, `/login`, `/forgot-password`, CSS/JS/image assets returned `200`; `/dashboard` returned `302` to `/login`.
+- **Automated Tests:** `php artisan test` passed **14/14 tests (68 assertions)** on SQLite `:memory:`.
+- **Routes & Cache:** `php artisan optimize:clear` passed; `php artisan route:list` shows `22` routes with zero OTP routes and `/register` disabled.
 - **Pending / Notes:**
-  1. PHP `intl` extension remains disabled in `C:\php\php.ini` (left untouched per user confirmation).
-  2. Real SMTP email delivery is not configured (`MAIL_MAILER=log`).
-  3. Original `packages.html` and `booking.html` were missing from source and remain unprovided.
+  1. Approval requested to drop unused `email_otps` table (and remove its `migrations` row) if desired.
+  2. PHP `intl` extension remains disabled in `C:\php\php.ini` (left untouched per user confirmation).
+  3. Original `packages.html` and `booking.html` were absent from source and remain unprovided.
   4. **Part 0.2 has NOT been started** — awaiting explicit user approval.

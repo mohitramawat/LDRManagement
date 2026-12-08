@@ -43,9 +43,9 @@
                 </div>
 
                 <div class="rounded-xl bg-ldr-surface p-4 border border-slate-200">
-                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Email OTP Status</div>
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Authentication</div>
                     <div class="text-sm font-bold text-ldr-navy mt-1">
-                        {{ config('otp.enabled') ? 'Enabled (Verified for session)' : 'Disabled (Optional)' }}
+                        Standard Password Session
                     </div>
                 </div>
             </div>
