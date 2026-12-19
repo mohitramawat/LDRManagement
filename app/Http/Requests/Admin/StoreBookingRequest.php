@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Http\Requests\Admin;
+
+use App\Enums\BookingType;
+use App\Models\Bus;
+use App\Models\City;
+use App\Models\Route;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
+
+class StoreBookingRequest extends AdminFormRequest
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'booking_type' => ['required', Rule::enum(BookingType::class)],
+            'bus_id' => ['required', 'integer', 'exists:buses,id'],
+            'from_city_id' => ['required_without_all:route_id,origin_city', 'nullable', 'integer', 'exists:cities,id'],
+            'to_city_id' => ['required_without_all:route_id,destination_city', 'nullable', 'integer', 'exists:cities,id', 'different:from_city_id'],
+            'origin_city' => ['nullable', 'string', 'max:80'],
+            'destination_city' => ['nullable', 'string', 'max:80'],
+            'route_id' => ['nullable', 'integer', 'exists:routes,id'],
+            'travel_date' => ['required', 'date'],
+            'travel_agent_id' => ['required_if:booking_type,agent', 'nullable', 'integer', 'exists:travel_agents,id'],
+            'other_office_id' => ['required_if:booking_type,other_office', 'nullable', 'integer', 'exists:other_offices,id'],
+            'customer_name' => ['required', 'string', 'max:120'],
+            'customer_mobile' => ['required', 'string', 'max:20'],
+            'passenger_notes' => ['prohibited'],
+            'number_of_seats' => ['required', 'integer', 'min:1', 'max:500'],
+            'seat_numbers' => ['required', 'array', 'min:1'],
+            'seat_numbers.*' => ['required', 'string', 'max:20'],
+            'fare_per_seat' => ['required', 'numeric', 'gt:0'],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                $this->validateBookingDomainConstraints($validator, true);
+            },
+        ];
+    }
+
+    protected function validateBookingDomainConstraints(Validator $validator, bool $requireLocation): void
+    {
+        if ($this->filled('bus_id')) {
+            $bus = Bus::with('owner')->find((int) $this->input('bus_id'));
+            if ($bus && (! $bus->is_active || ! $bus->owner?->is_active)) {
+                $validator->errors()->add('bus_id', 'Selected Bus and its Owner must be active.');
+            }
+        }
+
+        if ($this->filled('from_city_id') || $this->filled('to_city_id')) {
+            $from = City::find((int) $this->input('from_city_id'));
+            $to = City::find((int) $this->input('to_city_id'));
+            if (! $from || ! $from->is_active) {
+                $validator->errors()->add('from_city_id', 'From City must be an active City Master record.');
+            }
+            if (! $to || ! $to->is_active) {
+                $validator->errors()->add('to_city_id', 'To City must be an active City Master record.');
+            }
+            if ($from && $to && mb_strtolower(trim($from->name)) === mb_strtolower(trim($to->name))) {
+                $validator->errors()->add('to_city_id', 'From City and To City must be different.');
+            }
+        } elseif ($this->filled('route_id')) {
+            $route = Route::with(['originCity', 'destinationCity'])->find((int) $this->input('route_id'));
+            if (! $route || ! $route->is_active || ! $route->originCity?->is_active || ! $route->destinationCity?->is_active) {
+                $validator->errors()->add('route_id', 'Selected route and its origin/destination cities must be active in City Master.');
+            }
+        } elseif ($requireLocation && ! ($this->filled('origin_city') && $this->filled('destination_city'))) {
+            $validator->errors()->add('from_city_id', 'From City and To City must be selected from City Master.');
+        }
+
+        if ($this->has('seat_numbers') && $this->has('number_of_seats')) {
+            $seats = array_values(array_unique(array_filter(array_map(
+                fn ($s) => strtoupper(trim((string) $s)),
+                (array) $this->input('seat_numbers', [])
+            ))));
+
+            if (count($seats) !== (int) $this->input('number_of_seats')) {
+                $validator->errors()->add('seat_numbers', 'Unique seat count must match Number of Seats.');
+            }
+        }
+    }
+}
