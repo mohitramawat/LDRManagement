@@ -2,12 +2,22 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\BookingCollectionChannel;
+use App\Enums\BookingPaymentMode;
+use App\Enums\BookingType;
+use App\Enums\UpiProvider;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreBookingRequest;
 use App\Http\Requests\Admin\UpdateBookingRequest;
 use App\Models\Booking;
 use App\Models\BookingDeletionLog;
+use App\Models\Bus;
+use App\Models\City;
+use App\Models\OtherOffice;
+use App\Models\TravelAgent;
+use App\Services\BookingPaymentService;
 use App\Services\BookingService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,14 +26,15 @@ class BookingController extends Controller
 {
     public function __construct(
         private readonly BookingService $bookings,
+        private readonly BookingPaymentService $payments,
     ) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse|View
     {
         $this->authorize('viewAny', Booking::class);
 
         $query = Booking::query()
-            ->with(['bus', 'route', 'owner', 'travelAgent', 'otherOffice'])
+            ->with(['bus', 'route', 'owner', 'travelAgent', 'otherOffice', 'payments'])
             ->latest('travel_date')
             ->latest('id');
 
@@ -48,8 +59,27 @@ class BookingController extends Controller
             });
         }
 
-        return response()->json([
-            'bookings' => $query->paginate(25),
+        $bookings = $query->paginate(25)->withQueryString();
+
+        if ($request->wantsJson()) {
+            return response()->json(['bookings' => $bookings]);
+        }
+
+        return view('admin.bookings.index', [
+            'bookings' => $bookings,
+            'buses' => Bus::query()->orderBy('bus_number')->get(['id', 'bus_number']),
+            'bookingTypes' => BookingType::cases(),
+        ]);
+    }
+
+    public function create(Request $request): View
+    {
+        $this->authorize('create', Booking::class);
+
+        return view('admin.bookings.create', [
+            ...$this->bookingFormOptions(),
+            'paymentModes' => BookingPaymentMode::cases(),
+            'upiProviders' => UpiProvider::cases(),
         ]);
     }
 
@@ -61,15 +91,43 @@ class BookingController extends Controller
 
         return $this->actionResponse($request, [
             'booking' => $booking->load(['bus', 'route', 'seats']),
-        ], 'Booking created.', 201);
+        ], 'Booking created.', 201, route('admin.bookings.show', $booking));
     }
 
-    public function show(Booking $booking): JsonResponse
+    public function show(Request $request, Booking $booking): JsonResponse|View
     {
         $this->authorize('view', $booking);
 
-        return response()->json([
-            'booking' => $booking->load(['bus', 'route', 'owner', 'travelAgent', 'otherOffice', 'seats', 'payments', 'customerCredits']),
+        $booking->load(['bus', 'route', 'owner', 'travelAgent', 'otherOffice', 'seats', 'payments', 'customerCredits']);
+        $paymentSummary = $this->payments->getBookingPaymentSummary($booking->id);
+
+        if ($request->wantsJson()) {
+            return response()->json(['booking' => $booking]);
+        }
+
+        return view('admin.bookings.show', [
+            'booking' => $booking,
+            'paymentSummary' => $paymentSummary,
+            'paymentModes' => BookingPaymentMode::cases(),
+            'upiProviders' => UpiProvider::cases(),
+            'collectionChannels' => BookingCollectionChannel::cases(),
+        ]);
+    }
+
+    public function edit(Request $request, Booking $booking): View
+    {
+        $this->authorize('update', $booking);
+
+        $booking->load(['bus', 'route', 'seats']);
+        $options = $this->bookingFormOptions();
+        $fromCity = $options['cities']->first(fn (City $c) => mb_strtolower(trim($c->name)) === mb_strtolower(trim((string) $booking->route?->origin_city)));
+        $toCity = $options['cities']->first(fn (City $c) => mb_strtolower(trim($c->name)) === mb_strtolower(trim((string) $booking->route?->destination_city)));
+
+        return view('admin.bookings.edit', [
+            'booking' => $booking,
+            'selectedFromCityId' => $fromCity?->id,
+            'selectedToCityId' => $toCity?->id,
+            ...$options,
         ]);
     }
 
@@ -81,7 +139,7 @@ class BookingController extends Controller
 
         return $this->actionResponse($request, [
             'booking' => $updated->load(['bus', 'route', 'seats']),
-        ], 'Booking updated.');
+        ], 'Booking updated.', 200, route('admin.bookings.show', $updated));
     }
 
     public function destroy(Request $request, Booking $booking): JsonResponse|RedirectResponse
@@ -90,7 +148,7 @@ class BookingController extends Controller
 
         $log = $this->runService(fn () => $this->bookings->permanentDelete($booking->id, $request->user()));
 
-        return $this->actionResponse($request, ['deletion_log' => $log], 'Booking permanently deleted.');
+        return $this->actionResponse($request, ['deletion_log' => $log], 'Booking permanently deleted.', 200, route('admin.bookings.index'));
     }
 
     public function occupiedSeats(Request $request): JsonResponse
@@ -98,26 +156,79 @@ class BookingController extends Controller
         $this->authorize('viewAny', Booking::class);
 
         $validated = $request->validate([
-            'bus_id' => ['required', 'integer', 'exists:buses,id'],
+            'bus_id' => ['nullable', 'integer', 'exists:buses,id'],
+            'other_office_id' => ['nullable', 'integer', 'exists:other_offices,id'],
             'travel_date' => ['required', 'date'],
-            'route_id' => ['required', 'integer', 'exists:routes,id'],
+            'route_id' => ['nullable', 'integer', 'exists:routes,id'],
+            'from_city_id' => ['nullable', 'integer', 'exists:cities,id'],
+            'to_city_id' => ['nullable', 'integer', 'exists:cities,id'],
+            'origin_city' => ['nullable', 'string', 'max:80'],
+            'destination_city' => ['nullable', 'string', 'max:80'],
         ]);
+
+        $routeId = isset($validated['route_id']) ? (int) $validated['route_id'] : null;
+
+        if ($routeId === null && isset($validated['from_city_id'], $validated['to_city_id'])) {
+            $from = City::find((int) $validated['from_city_id']);
+            $to = City::find((int) $validated['to_city_id']);
+            if ($from && $to) {
+                $route = \App\Models\Route::query()
+                    ->whereRaw('LOWER(TRIM(origin_city)) = ?', [mb_strtolower(trim($from->name))])
+                    ->whereRaw('LOWER(TRIM(destination_city)) = ?', [mb_strtolower(trim($to->name))])
+                    ->first();
+                $routeId = $route?->id;
+            }
+        } elseif ($routeId === null && ! empty($validated['origin_city']) && ! empty($validated['destination_city'])) {
+            $route = \App\Models\Route::query()
+                ->whereRaw('LOWER(TRIM(origin_city)) = ?', [mb_strtolower(trim((string) $validated['origin_city']))])
+                ->whereRaw('LOWER(TRIM(destination_city)) = ?', [mb_strtolower(trim((string) $validated['destination_city']))])
+                ->first();
+            $routeId = $route?->id;
+        }
+
+        if ($routeId === null) {
+            return response()->json(['occupied_seats' => []]);
+        }
 
         return response()->json([
             'occupied_seats' => $this->bookings->getOccupiedSeats(
-                (int) $validated['bus_id'],
+                isset($validated['bus_id']) ? (int) $validated['bus_id'] : null,
                 (string) $validated['travel_date'],
-                (int) $validated['route_id'],
+                $routeId,
+                isset($validated['other_office_id']) ? (int) $validated['other_office_id'] : null,
             ),
         ]);
     }
 
-    public function deletionLogs(Request $request): JsonResponse
+    public function deletionLogs(Request $request): JsonResponse|View
     {
         $this->authorize('viewAny', Booking::class);
 
-        return response()->json([
-            'deletion_logs' => BookingDeletionLog::query()->latest('deleted_at')->paginate(25),
-        ]);
+        $logs = BookingDeletionLog::query()->with('deletedBy')->latest('deleted_at')->paginate(25);
+
+        if ($request->wantsJson()) {
+            return response()->json(['deletion_logs' => $logs]);
+        }
+
+        return view('admin.bookings.deletion-logs', ['deletionLogs' => $logs]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function bookingFormOptions(): array
+    {
+        return [
+            'buses' => Bus::query()
+                ->with(['owner', 'currentRoute', 'bookings' => fn ($q) => $q->with('route')->latest('travel_date')->latest('id')->limit(1)])
+                ->where('is_active', true)
+                ->orderBy('bus_number')
+                ->get(),
+            'cities' => City::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'travelAgents' => TravelAgent::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'otherOffices' => OtherOffice::query()->where('is_active', true)->orderBy('office_name')->get(['id', 'office_name']),
+            'bookingTypes' => BookingType::cases(),
+            'onlinePlatforms' => Booking::ONLINE_PLATFORMS,
+        ];
     }
 }

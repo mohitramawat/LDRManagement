@@ -19,6 +19,7 @@ class StoreOwnerPaymentRequest extends AdminFormRequest
             'payment_mode' => ['required', Rule::enum(BookingPaymentMode::class)],
             'upi_provider' => ['nullable', 'prohibited_unless:payment_mode,upi', Rule::enum(UpiProvider::class)],
             'transaction_reference' => ['nullable', 'string', 'max:100'],
+            'collected_by_name' => ['nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string'],
         ];
     }

@@ -21,6 +21,7 @@ class OwnerPayment extends Model
         'payment_mode',
         'upi_provider',
         'transaction_reference',
+        'collected_by_name',
         'bus_number_snapshot',
         'owner_name_snapshot',
         'notes',

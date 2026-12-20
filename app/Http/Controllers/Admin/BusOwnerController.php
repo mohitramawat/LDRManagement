@@ -6,13 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreBusOwnerRequest;
 use App\Http\Requests\Admin\UpdateBusOwnerRequest;
 use App\Models\BusOwner;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class BusOwnerController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse|View
     {
         $this->authorize('viewAny', BusOwner::class);
 
@@ -30,8 +31,14 @@ class BusOwnerController extends Controller
             });
         }
 
-        return response()->json([
-            'owners' => $query->paginate(25),
+        $owners = $query->paginate(25)->withQueryString();
+
+        if ($request->wantsJson()) {
+            return response()->json(['owners' => $owners]);
+        }
+
+        return view('admin.bus-owners.index', [
+            'owners' => $owners,
         ]);
     }
 
@@ -47,13 +54,17 @@ class BusOwnerController extends Controller
         return $this->actionResponse($request, ['owner' => $owner], 'Bus owner created.', 201);
     }
 
-    public function show(BusOwner $busOwner): JsonResponse
+    public function show(Request $request, BusOwner $busOwner): JsonResponse|View
     {
         $this->authorize('view', $busOwner);
 
-        return response()->json([
-            'owner' => $busOwner->load(['buses' => fn ($q) => $q->orderBy('bus_number')]),
-        ]);
+        $busOwner->load(['buses' => fn ($q) => $q->orderBy('bus_number')]);
+
+        if ($request->wantsJson()) {
+            return response()->json(['owner' => $busOwner]);
+        }
+
+        return view('admin.bus-owners.show', ['owner' => $busOwner]);
     }
 
     public function update(UpdateBusOwnerRequest $request, BusOwner $busOwner): JsonResponse|RedirectResponse

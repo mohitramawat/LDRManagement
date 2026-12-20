@@ -2,10 +2,16 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\BookingPaymentMode;
+use App\Enums\UpiProvider;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreOwnerPaymentRequest;
+use App\Models\Bus;
+use App\Models\BusOwner;
 use App\Models\OwnerPayment;
+use App\Models\OwnerVoucher;
 use App\Services\OwnerLedgerService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +22,7 @@ class OwnerPaymentController extends Controller
         private readonly OwnerLedgerService $ledger,
     ) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse|View
     {
         $this->authorize('viewAny', OwnerPayment::class);
 
@@ -35,8 +41,19 @@ class OwnerPaymentController extends Controller
             $query->where('owner_voucher_id', (int) $request->input('owner_voucher_id'));
         }
 
-        return response()->json([
-            'owner_payments' => $query->paginate(25),
+        $payments = $query->paginate(25)->withQueryString();
+
+        if ($request->wantsJson()) {
+            return response()->json(['owner_payments' => $payments]);
+        }
+
+        return view('admin.owner-payments.index', [
+            'ownerPayments' => $payments,
+            'buses' => Bus::query()->with('owner')->where('is_active', true)->orderBy('bus_number')->get(),
+            'owners' => BusOwner::query()->orderBy('name')->get(['id', 'name']),
+            'vouchers' => OwnerVoucher::query()->latest('id')->limit(50)->get(['id', 'voucher_number', 'bus_id']),
+            'paymentModes' => BookingPaymentMode::cases(),
+            'upiProviders' => UpiProvider::cases(),
         ]);
     }
 

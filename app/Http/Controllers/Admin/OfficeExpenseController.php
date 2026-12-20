@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\BookingPaymentMode;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreOfficeExpenseRequest;
 use App\Http\Requests\Admin\UpdateOfficeExpenseRequest;
 use App\Models\OfficeExpense;
+use App\Models\OfficeExpenseCategory;
 use App\Services\OfficeExpenseService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,7 +20,7 @@ class OfficeExpenseController extends Controller
         private readonly OfficeExpenseService $expenses,
     ) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse|View
     {
         $this->authorize('viewAny', OfficeExpense::class);
 
@@ -33,8 +36,22 @@ class OfficeExpenseController extends Controller
             $query->whereDate('expense_date', '<=', (string) $request->input('to_date'));
         }
 
-        return response()->json([
-            'office_expenses' => $query->paginate(25),
+        $officeExpenses = $query->paginate(25)->withQueryString();
+
+        if ($request->wantsJson()) {
+            return response()->json(['office_expenses' => $officeExpenses]);
+        }
+
+        $year = (int) $request->input('year', now()->year);
+        $month = (int) $request->input('month', now()->month);
+
+        return view('admin.office-expenses.index', [
+            'officeExpenses' => $officeExpenses,
+            'categories' => OfficeExpenseCategory::query()->where('is_active', true)->orderBy('id')->get(),
+            'paymentModes' => BookingPaymentMode::cases(),
+            'monthlySummary' => $this->expenses->getMonthlySummary($year, $month),
+            'selectedYear' => $year,
+            'selectedMonth' => $month,
         ]);
     }
 

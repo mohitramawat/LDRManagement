@@ -13,4 +13,55 @@
     --color-ldr-gold: #D4A574;
     --color-ldr-gold-dark: #B6844E;
     --color-ldr-surface: #F4F6F9;
+    --color-ldr-sky: #EEF5FF;
+    --color-ldr-sky-accent: #2F7CF6;
+    --color-travel-plum: #442E3A;
+    --color-travel-plum-light: #5E4050;
+    --color-travel-gold: #D4A574;
+    --color-travel-gold-dark: #B6844E;
+    --color-travel-mauve: #8B6F7E;
+    --color-travel-bronze: #B8967D;
+    --color-travel-warm: #FDF6EE;
+}
+
+@layer base {
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]),
+    a[href],
+    select:not(:disabled),
+    summary,
+    input[type="submit"]:not(:disabled),
+    input[type="button"]:not(:disabled),
+    input[type="checkbox"]:not(:disabled),
+    input[type="radio"]:not(:disabled),
+    input[type="date"]:not(:disabled),
+    label[for] {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    select:disabled,
+    input:disabled {
+        cursor: not-allowed;
+    }
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+.material-symbols-rounded {
+    font-family: 'Material Symbols Rounded';
+    font-weight: normal;
+    font-style: normal;
+    font-size: 22px;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-block;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    -webkit-font-smoothing: antialiased;
+    font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
 }

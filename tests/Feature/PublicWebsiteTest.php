@@ -14,7 +14,9 @@ class PublicWebsiteTest extends TestCase
         $response = $this->get(route('home'));
 
         $response->assertOk();
-        $response->assertSee('LD.Ramawat');
+        $response->assertSee('Shri L.D. Ramawat Travels');
+        $response->assertSee('favicon.png', false);
+        $response->assertSee('sldr-logo-web.png', false);
         $response->assertSee('Surat To Jaipur');
         $response->assertSee('assets/css/styles.css');
         $response->assertSee('assets/js/script.js');
@@ -54,6 +56,10 @@ class PublicWebsiteTest extends TestCase
             'assets/images/Screenshot 2025-10-30 174348.jpg',
             'assets/images/Screenshot 2025-10-30 174409.jpg',
             'assets/images/Screenshot 2025-10-30 180245.png',
+            'assets/images/SLDRLogo.png',
+            'assets/images/sldr-logo-web.png',
+            'favicon.png',
+            'apple-touch-icon.png',
         ];
 
         foreach ($expectedFiles as $relativePath) {

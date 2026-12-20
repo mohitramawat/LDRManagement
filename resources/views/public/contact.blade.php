@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', 'Contact Us - Shree LD.Ramawat Travels')
+@section('title', 'Contact Us - Shri L.D. Ramawat Travels')
 
 @section('content')
     <!-- Contact Header -->
@@ -16,7 +16,7 @@
                 <span class="text-sm font-bold uppercase tracking-wide">Get In Touch</span>
             </div>
             <h1 class="text-4xl md:text-5xl font-black mb-4">
-                Contact <span class="text-travel-orange">Shree L.D.Ramawat Travels</span>
+                Contact <span class="text-travel-orange">Shri L.D. Ramawat Travels</span>
             </h1>
             <p class="text-white/85 text-lg max-w-2xl mx-auto">
                 We are here 24/7 to assist you with bus routes, ticket inquiries, and travel support across India.

@@ -17,6 +17,8 @@ class StoreRouteRequest extends AdminFormRequest
             'destination_city' => ['required_without:to_city_id', 'nullable', 'string', 'max:80'],
             'route_name' => ['nullable', 'string', 'max:150'],
             'is_active' => ['sometimes', 'boolean'],
+            'bus_ids' => ['sometimes', 'array'],
+            'bus_ids.*' => ['integer', 'exists:buses,id'],
         ];
     }
 

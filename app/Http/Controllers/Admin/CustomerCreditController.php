@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\ConfirmCustomerCreditRequest;
 use App\Models\Booking;
 use App\Models\CustomerCredit;
 use App\Services\BookingPaymentService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ class CustomerCreditController extends Controller
         private readonly BookingPaymentService $payments,
     ) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse|View
     {
         $this->authorize('viewAny', CustomerCredit::class);
 
@@ -36,8 +37,14 @@ class CustomerCreditController extends Controller
             });
         }
 
-        return response()->json([
-            'customer_credits' => $query->paginate(25),
+        $credits = $query->paginate(25)->withQueryString();
+
+        if ($request->wantsJson()) {
+            return response()->json(['customer_credits' => $credits]);
+        }
+
+        return view('admin.customer-credits.index', [
+            'customerCredits' => $credits,
         ]);
     }
 

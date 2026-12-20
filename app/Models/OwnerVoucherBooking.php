@@ -13,12 +13,16 @@ class OwnerVoucherBooking extends Model
         'owner_voucher_id',
         'booking_id',
         'booking_reference_snapshot',
+        'booking_type_snapshot',
+        'online_platform_name_snapshot',
         'travel_date_snapshot',
         'route_id_snapshot',
+        'route_name_snapshot',
         'number_of_seats_snapshot',
         'gross_fare_snapshot',
         'ldr_commission_snapshot',
         'agent_commission_snapshot',
+        'platform_commission_snapshot',
         'net_owner_payable_snapshot',
     ];
 
@@ -31,6 +35,7 @@ class OwnerVoucherBooking extends Model
             'gross_fare_snapshot' => 'decimal:2',
             'ldr_commission_snapshot' => 'decimal:2',
             'agent_commission_snapshot' => 'decimal:2',
+            'platform_commission_snapshot' => 'decimal:2',
             'net_owner_payable_snapshot' => 'decimal:2',
         ];
     }

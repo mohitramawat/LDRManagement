@@ -5,19 +5,22 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreRouteRequest;
 use App\Http\Requests\Admin\UpdateRouteRequest;
+use App\Models\Bus;
 use App\Models\City;
 use App\Models\Route;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class RouteController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse|View
     {
         $this->authorize('viewAny', Route::class);
 
-        $query = Route::query()->orderBy('route_name');
+        $query = Route::query()->with(['buses.owner'])->orderBy('route_name');
 
         if ($request->filled('is_active')) {
             $query->where('is_active', $request->boolean('is_active'));
@@ -32,8 +35,16 @@ class RouteController extends Controller
             });
         }
 
-        return response()->json([
-            'routes' => $query->paginate(50),
+        $routes = $query->paginate(50)->withQueryString();
+
+        if ($request->wantsJson()) {
+            return response()->json(['routes' => $routes]);
+        }
+
+        return view('admin.routes.index', [
+            'routes' => $routes,
+            'cities' => City::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'buses' => Bus::query()->with('owner')->where('is_active', true)->orderBy('bus_number')->get(['id', 'bus_number', 'owner_id', 'current_route_id']),
         ]);
     }
 
@@ -48,12 +59,21 @@ class RouteController extends Controller
             ? trim((string) $validated['route_name'])
             : "{$originCity} - {$destinationCity}";
 
-        $route = Route::create([
-            'origin_city' => $originCity,
-            'destination_city' => $destinationCity,
-            'route_name' => $routeName,
-            'is_active' => $request->boolean('is_active', true),
-        ]);
+        $route = DB::transaction(function () use ($request, $validated, $originCity, $destinationCity, $routeName): Route {
+            $route = Route::create([
+                'origin_city' => $originCity,
+                'destination_city' => $destinationCity,
+                'route_name' => $routeName,
+                'is_active' => $request->boolean('is_active', true),
+            ]);
+
+            $busIds = array_map('intval', $validated['bus_ids'] ?? []);
+            if ($busIds !== []) {
+                Bus::whereIn('id', $busIds)->update(['current_route_id' => $route->id]);
+            }
+
+            return $route->load('buses');
+        });
 
         return $this->actionResponse($request, ['route' => $route], 'Route created.', 201);
     }
@@ -85,9 +105,22 @@ class RouteController extends Controller
             $payload['is_active'] = (bool) $validated['is_active'];
         }
 
-        $route->update($payload);
+        DB::transaction(function () use ($route, $payload, $validated): void {
+            $route->update($payload);
 
-        return $this->actionResponse($request, ['route' => $route->fresh()], 'Route updated.');
+            if (! empty($validated['bus_ids_submitted']) || array_key_exists('bus_ids', $validated)) {
+                $busIds = array_map('intval', $validated['bus_ids'] ?? []);
+                Bus::where('current_route_id', $route->id)
+                    ->when($busIds !== [], fn ($q) => $q->whereNotIn('id', $busIds))
+                    ->update(['current_route_id' => null]);
+
+                if ($busIds !== []) {
+                    Bus::whereIn('id', $busIds)->update(['current_route_id' => $route->id]);
+                }
+            }
+        });
+
+        return $this->actionResponse($request, ['route' => $route->fresh()->load('buses')], 'Route updated.');
     }
 
     private function resolveCityName(?int $cityId, ?string $cityName): string

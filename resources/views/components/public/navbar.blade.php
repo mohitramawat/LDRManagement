@@ -5,11 +5,10 @@
             <!-- Logo -->
             <div class="flex items-center">
                 <a href="{{ route('home') }}" class="flex items-center space-x-3">
-                    <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-md">
-                        <span class="text-travel-cyan text-xl font-black">LD</span>
-                    </div>
+                    <img src="{{ asset('assets/images/sldr-logo-web.png') }}" alt="Shri L.D. Ramawat Travels"
+                         class="w-12 h-12 rounded-full object-contain bg-white shadow-md">
                     <div>
-                        <h1 class="text-2xl font-display font-bold text-travel-dark">Shree L.D.Ramawat</h1>
+                        <h1 class="text-2xl font-display font-bold text-travel-dark">Shri L.D. Ramawat</h1>
                         <p class="text-xs text-travel-teal">Travels</p>
                     </div>
                 </a>

@@ -25,9 +25,9 @@ Route::view('/', 'public.home')->name('home');
 Route::view('/about', 'public.about')->name('about');
 Route::view('/contact', 'public.contact')->name('contact');
 
-// Private Management Application Foundation
+// Private Management Portal Redirect
 Route::middleware(['auth'])->group(function () {
-    Route::view('/dashboard', 'dashboard')->name('dashboard');
+    Route::redirect('/dashboard', '/admin/dashboard')->name('dashboard');
 });
 
 // Admin Portal Endpoints (Task 04: Single-Admin Authorization & Service Controllers)
@@ -35,6 +35,7 @@ Route::prefix('admin')
     ->name('admin.')
     ->middleware(['auth', 'role:Admin'])
     ->group(function () {
+        Route::redirect('/', '/admin/dashboard')->name('index');
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         // Master Data
@@ -68,12 +69,15 @@ Route::prefix('admin')
         Route::get('/bookings/occupied-seats', [BookingController::class, 'occupiedSeats'])->name('bookings.occupied-seats');
         Route::get('/bookings/deletion-logs', [BookingController::class, 'deletionLogs'])->name('bookings.deletion-logs');
         Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
+        Route::get('/bookings/create', [BookingController::class, 'create'])->name('bookings.create');
         Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
+        Route::get('/bookings/{booking}/edit', [BookingController::class, 'edit'])->name('bookings.edit');
         Route::get('/bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
         Route::patch('/bookings/{booking}', [BookingController::class, 'update'])->name('bookings.update');
         Route::delete('/bookings/{booking}', [BookingController::class, 'destroy'])->name('bookings.destroy');
 
         // Booking Payments & Corrections
+        Route::get('/booking-payments', [BookingPaymentController::class, 'allPayments'])->name('booking-payments.index');
         Route::get('/bookings/{booking}/payments', [BookingPaymentController::class, 'index'])->name('bookings.payments.index');
         Route::post('/bookings/{booking}/payments', [BookingPaymentController::class, 'store'])->name('bookings.payments.store');
         Route::patch('/booking-payments/{bookingPayment}', [BookingPaymentController::class, 'update'])->name('booking-payments.update');
@@ -86,6 +90,7 @@ Route::prefix('admin')
 
         // Daily Bus Supplies
         Route::get('/daily-supplies', [DailyBusSupplyController::class, 'index'])->name('daily-supplies.index');
+        Route::post('/daily-supplies/kit-action', [DailyBusSupplyController::class, 'kitAction'])->name('daily-supplies.kit-action');
         Route::post('/daily-supplies', [DailyBusSupplyController::class, 'store'])->name('daily-supplies.store');
         Route::patch('/daily-supplies/{dailyBusSupply}', [DailyBusSupplyController::class, 'update'])->name('daily-supplies.update');
         Route::delete('/daily-supplies/{dailyBusSupply}', [DailyBusSupplyController::class, 'destroy'])->name('daily-supplies.destroy');
@@ -100,6 +105,7 @@ Route::prefix('admin')
         Route::get('/owner-vouchers/{ownerVoucher}', [OwnerVoucherController::class, 'show'])->name('owner-vouchers.show');
         Route::post('/owner-vouchers/{ownerVoucher}/finalize', [OwnerVoucherController::class, 'finalize'])->name('owner-vouchers.finalize');
         Route::post('/owner-vouchers/{ownerVoucher}/reopen', [OwnerVoucherController::class, 'reopen'])->name('owner-vouchers.reopen');
+        Route::delete('/owner-vouchers/{ownerVoucher}', [OwnerVoucherController::class, 'destroy'])->name('owner-vouchers.destroy');
         Route::get('/owner-vouchers/{ownerVoucher}/pdf', [OwnerVoucherController::class, 'exportPdf'])->name('owner-vouchers.pdf');
 
         Route::get('/owner-payments', [OwnerPaymentController::class, 'index'])->name('owner-payments.index');
@@ -121,6 +127,9 @@ Route::prefix('admin')
         Route::delete('/office-expenses/{officeExpense}', [OfficeExpenseController::class, 'destroy'])->name('office-expenses.destroy');
 
         // Reports
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/monthly-office/pdf', [ReportController::class, 'exportMonthlyOfficePdf'])->name('reports.monthly-office.pdf');
+        Route::get('/reports/other-office-individual/pdf', [ReportController::class, 'exportOtherOfficePdf'])->name('reports.other-office-individual.pdf');
         Route::get('/reports/bookings', [ReportController::class, 'bookings'])->name('reports.bookings');
         Route::get('/reports/collections', [ReportController::class, 'collections'])->name('reports.collections');
         Route::get('/reports/commissions', [ReportController::class, 'commissions'])->name('reports.commissions');

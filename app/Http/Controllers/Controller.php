@@ -32,7 +32,8 @@ abstract class Controller
         Request $request,
         array $payload,
         string $message,
-        int $jsonStatus = 200
+        int $jsonStatus = 200,
+        ?string $redirectTo = null
     ): JsonResponse|RedirectResponse {
         if ($request->expectsJson()) {
             return response()->json([
@@ -41,6 +42,6 @@ abstract class Controller
             ], $jsonStatus);
         }
 
-        return back()->with('status', $message);
+        return ($redirectTo ? redirect()->to($redirectTo) : back())->with('status', $message);
     }
 }

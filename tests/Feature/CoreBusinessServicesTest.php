@@ -144,12 +144,11 @@ class CoreBusinessServicesTest extends TestCase
         $this->assertSame('200.00', $agentBooking->agent_commission_amount);
         $this->assertSame('1700.00', $agentBooking->owner_payable_before_supplies);
 
-        // 3. Other Office Booking: 1 seat x 1000 = 1000 (10% LDR=100, 90% Other Office=900, Owner=0, owner_id=NULL)
+        // 3. Other Office Booking (no bus_id, manual route): 1 seat x 1000 = 1000 (10% LDR=100, 90% Other Office=900, Owner=0, owner_id=NULL)
         $otherBooking = $bookingService->create([
             'booking_type' => BookingType::OtherOffice,
-            'bus_id' => $fx['bus']->id,
-            'from_city_id' => $fx['jaipur']->id,
-            'to_city_id' => $fx['jodhpur']->id,
+            'origin_city' => 'Phalodi Border',
+            'destination_city' => 'Gurgaon Gate',
             'travel_date' => '2026-12-25',
             'other_office_id' => $fx['otherOffice']->id,
             'customer_name' => 'Dinesh',
@@ -159,8 +158,11 @@ class CoreBusinessServicesTest extends TestCase
             'fare_per_seat' => '1000.00',
         ], $fx['admin']);
 
+        $this->assertNull($otherBooking->bus_id);
+        $this->assertNull($otherBooking->bus_number_snapshot);
         $this->assertNull($otherBooking->owner_id);
         $this->assertNull($otherBooking->owner_name_snapshot);
+        $this->assertSame('Phalodi Border – Gurgaon Gate', $otherBooking->route_name_snapshot);
         $this->assertSame('100.00', $otherBooking->ldr_commission_amount);
         $this->assertSame('900.00', $otherBooking->other_office_share_amount);
         $this->assertSame('0.00', $otherBooking->owner_payable_before_supplies);
@@ -329,12 +331,11 @@ class CoreBusinessServicesTest extends TestCase
             'fare_per_seat' => '1000.00',
         ], $fx['admin']); // Gross 1000, LDR 50, Agent 100, Net Owner 850
 
-        // Other Office booking on same Bus MUST NOT enter Owner Ledger or Owner Voucher
+        // Other Office booking (bus_id NULL) MUST NOT enter Owner Ledger or Owner Voucher
         $bookingService->create([
             'booking_type' => BookingType::OtherOffice,
-            'bus_id' => $fx['bus']->id,
-            'from_city_id' => $fx['jodhpur']->id,
-            'to_city_id' => $fx['jaipur']->id,
+            'origin_city' => 'JODHPUR',
+            'destination_city' => 'JAIPUR',
             'travel_date' => '2026-12-20',
             'other_office_id' => $fx['otherOffice']->id,
             'customer_name' => 'Pax Other',
@@ -440,14 +441,16 @@ class CoreBusinessServicesTest extends TestCase
         $this->assertSame('400.00', $frozenVoucher->bedsheet_deduction_total);
         $this->assertSame('1000.00', $frozenVoucher->remaining_payable);
 
-        // Direct booking deletion or payment reversal blocked while finalized
-        $delBlocked = false;
-        try {
-            $bookingService->permanentDelete($b1->id, $fx['admin']);
-        } catch (DomainException) {
-            $delBlocked = true;
-        }
-        $this->assertTrue($delBlocked);
+        // Direct cancellation/deletion works even while voucher is Finalized, removes booking/seats/payments & recalculates voucher automatically
+        $bookingService->permanentDelete($b1->id, $fx['admin']);
+        $afterCancel = OwnerVoucher::findOrFail($voucher->id);
+        $this->assertSame(OwnerVoucherStatus::Finalized, $afterCancel->workflow_status);
+        $this->assertSame('1000.00', $afterCancel->gross_fare_total);
+        $this->assertSame('850.00', $afterCancel->net_owner_payable);
+        $this->assertSame('400.00', $afterCancel->bedsheet_deduction_total);
+        $this->assertSame('0.00', $afterCancel->direct_owner_receipts_total);
+        $this->assertDatabaseMissing('bookings', ['id' => $b1->id]);
+        $this->assertDatabaseMissing('owner_voucher_bookings', ['booking_id' => $b1->id]);
 
         // Admin reopens and re-finalizes: picks up ₹300 bedsheet & preserves single ₹600 payment without duplication
         $reopened = $voucherService->reopen($voucher->id, $fx['admin'], 'Apply edited supply rate');
@@ -455,9 +458,9 @@ class CoreBusinessServicesTest extends TestCase
         $refinalized = $voucherService->finalize($reopened->id, $fx['admin']);
 
         $this->assertSame('300.00', $refinalized->bedsheet_deduction_total);
-        $this->assertSame('2200.00', $refinalized->final_owner_payable);
+        $this->assertSame('400.00', $refinalized->final_owner_payable); // 850 - 300 - 150
         $this->assertSame('600.00', $refinalized->earlier_owner_payments_total);
-        $this->assertSame('1100.00', $refinalized->remaining_payable);
+        $this->assertSame('0.00', $refinalized->remaining_payable);
         $this->assertCount(1, $refinalized->ownerPayments);
     }
 
@@ -500,9 +503,8 @@ class CoreBusinessServicesTest extends TestCase
 
         $bOther = $bookingService->create([
             'booking_type' => BookingType::OtherOffice,
-            'bus_id' => $fx['bus']->id,
-            'from_city_id' => $fx['jaipur']->id,
-            'to_city_id' => $fx['jodhpur']->id,
+            'origin_city' => 'JAIPUR',
+            'destination_city' => 'JODHPUR',
             'travel_date' => '2026-12-15',
             'other_office_id' => $fx['otherOffice']->id,
             'customer_name' => 'C3',

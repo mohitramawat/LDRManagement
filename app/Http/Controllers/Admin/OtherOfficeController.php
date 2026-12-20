@@ -6,13 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreOtherOfficeRequest;
 use App\Http\Requests\Admin\UpdateOtherOfficeRequest;
 use App\Models\OtherOffice;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class OtherOfficeController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse|View
     {
         $this->authorize('viewAny', OtherOffice::class);
 
@@ -27,8 +28,14 @@ class OtherOfficeController extends Controller
             $query->where('office_name', 'like', "%{$term}%");
         }
 
-        return response()->json([
-            'other_offices' => $query->paginate(25),
+        $offices = $query->paginate(25)->withQueryString();
+
+        if ($request->wantsJson()) {
+            return response()->json(['other_offices' => $offices]);
+        }
+
+        return view('admin.other-offices.index', [
+            'otherOffices' => $offices,
         ]);
     }
 

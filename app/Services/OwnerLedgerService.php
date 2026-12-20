@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\BookingCollectionChannel;
 use App\Enums\BookingPaymentMode;
+use App\Enums\BookingType;
 use App\Enums\OwnerVoucherSettlementStatus;
 use App\Enums\OwnerVoucherStatus;
 use App\Enums\SupplyItemCode;
@@ -41,7 +42,7 @@ class OwnerLedgerService
         $owner = BusOwner::findOrFail($ownerId);
 
         $bookingQuery = Booking::query()
-            ->onlyDirectAndAgent()
+            ->onlyOwnerPayable()
             ->where('owner_id', $owner->id);
 
         if ($busId !== null) {
@@ -56,16 +57,23 @@ class OwnerLedgerService
 
         $bookings = $bookingQuery->get([
             'id',
+            'booking_type',
             'total_fare',
             'ldr_commission_amount',
             'agent_commission_amount',
+            'platform_commission_amount',
             'owner_payable_before_supplies',
         ]);
 
         $grossFare = '0.00';
         $ldrCommission = '0.00';
+        $offlineLdrCommission = '0.00';
+        $onlineLdrCommission = '0.00';
         $agentCommission = '0.00';
+        $platformCommission = '0.00';
         $netOwnerPayable = '0.00';
+        $offlineNetOwnerPayable = '0.00';
+        $onlineNetOwnerPayable = '0.00';
         $bookingIds = [];
 
         foreach ($bookings as $booking) {
@@ -73,7 +81,16 @@ class OwnerLedgerService
             $grossFare = MonetaryCalculator::add($grossFare, $booking->total_fare);
             $ldrCommission = MonetaryCalculator::add($ldrCommission, $booking->ldr_commission_amount);
             $agentCommission = MonetaryCalculator::add($agentCommission, $booking->agent_commission_amount);
+            $platformCommission = MonetaryCalculator::add($platformCommission, $booking->platform_commission_amount);
             $netOwnerPayable = MonetaryCalculator::add($netOwnerPayable, $booking->owner_payable_before_supplies);
+
+            if ($booking->booking_type === BookingType::OnlinePlatform) {
+                $onlineLdrCommission = MonetaryCalculator::add($onlineLdrCommission, $booking->ldr_commission_amount);
+                $onlineNetOwnerPayable = MonetaryCalculator::add($onlineNetOwnerPayable, $booking->owner_payable_before_supplies);
+            } else {
+                $offlineLdrCommission = MonetaryCalculator::add($offlineLdrCommission, $booking->ldr_commission_amount);
+                $offlineNetOwnerPayable = MonetaryCalculator::add($offlineNetOwnerPayable, $booking->owner_payable_before_supplies);
+            }
         }
 
         $supplyQuery = DailyBusSupply::query()
@@ -175,8 +192,13 @@ class OwnerLedgerService
             'owner_name' => $owner->name,
             'gross_fare' => $grossFare,
             'ldr_commission' => $ldrCommission,
+            'offline_ldr_commission' => $offlineLdrCommission,
+            'online_ldr_commission' => $onlineLdrCommission,
             'agent_commission' => $agentCommission,
+            'platform_commission' => $platformCommission,
             'net_owner_payable' => $netOwnerPayable,
+            'offline_net_owner_payable' => $offlineNetOwnerPayable,
+            'online_net_owner_payable' => $onlineNetOwnerPayable,
             'bedsheet_deductions' => $bedsheetDeductions,
             'water_bottle_deductions' => $waterBottleDeductions,
             'actual_supplies_deductions' => $actualSuppliesTotal,
@@ -228,6 +250,9 @@ class OwnerLedgerService
                 'payment_mode' => $mode,
                 'upi_provider' => $upiProvider,
                 'transaction_reference' => $data['transaction_reference'] ?? null,
+                'collected_by_name' => isset($data['collected_by_name']) && trim((string) $data['collected_by_name']) !== ''
+                    ? trim((string) $data['collected_by_name'])
+                    : null,
                 'bus_number_snapshot' => $bus->bus_number,
                 'owner_name_snapshot' => $owner->name,
                 'notes' => $data['notes'] ?? null,

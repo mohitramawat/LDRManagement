@@ -84,7 +84,7 @@ class EloquentDomainRelationshipsTest extends TestCase
         ]);
         $agent = TravelAgent::create(['name' => 'Rajasthan Travels Agent', 'is_active' => true]);
         $otherOffice = OtherOffice::create([
-            'office_name' => 'Jain Travels',
+            'office_name' => 'Jodhpur Jain Partner',
             'is_settled' => false,
             'is_active' => true,
         ]);
@@ -306,7 +306,7 @@ class EloquentDomainRelationshipsTest extends TestCase
             'bus_number_snapshot' => 'RJ-19-PA-1111',
             'owner_name_snapshot' => null,
             'route_name_snapshot' => 'JODHPUR – JAIPUR',
-            'other_office_name_snapshot' => 'Jain Travels',
+            'other_office_name_snapshot' => 'Jodhpur Jain Partner',
             'ldr_commission_rate' => '10.00',
             'ldr_commission_amount' => '100.00',
             'agent_commission_rate' => '0.00',
@@ -327,7 +327,7 @@ class EloquentDomainRelationshipsTest extends TestCase
             'payment_date' => '2026-12-26',
             'amount' => '900.00',
             'payment_mode' => BookingPaymentMode::Cash,
-            'other_office_name_snapshot' => 'Jain Travels',
+            'other_office_name_snapshot' => 'Jodhpur Jain Partner',
             'recorded_by' => $admin->id,
         ]);
         $this->assertTrue($otherPayment->otherOffice->is($otherOffice));

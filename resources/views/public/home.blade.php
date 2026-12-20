@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', 'Shree LDRamawat Travels - Your Journey, Our Passion')
+@section('title', 'Shri L.D. Ramawat Travels - Your Journey, Our Passion')
 
 @push('head')
 <style>
@@ -335,7 +335,7 @@
                         <h2 class="text-lg text-gray-600 mb-3 font-semibold">Welcome To</h2>
                         <h1 class="text-5xl md:text-7xl font-black text-travel-dark mb-6 leading-none">
                             <span class="text-2xl md:text-3xl font-bold block mb-1">Shree</span>
-                            LD.Ramawat<br/>
+                            L.D. Ramawat<br/>
                             <span class="bg-gradient-to-r from-travel-orange via-travel-gold to-travel-teal bg-clip-text text-transparent">TRAVELS</span>
                         </h1>
 
@@ -597,7 +597,7 @@
                     <div class="relative">
                         <div class="absolute inset-0 bg-gradient-to-br from-travel-dark/20 to-travel-orange/20 rounded-3xl transform rotate-3"></div>
                         <img src="https://images.jdmagicbox.com/v2/comp/jodhpur/dc/0291px291.x291.1230720190p5h3y5.dc/catalogue/l-d-ramawat-tour-and-travels-masuria-jodhpur-bus-on-hire-tnhwivqbj6.jpg"
-                            alt="LD Ramawat Bus"
+                            alt="Shri L.D. Ramawat Bus"
                             class="relative z-10 w-full h-[500px] object-cover rounded-3xl shadow-2xl">
 
                         <!-- Floating Badge -->
@@ -633,7 +633,7 @@
 
                     <!-- Description -->
                     <p class="text-gray-700 leading-relaxed text-lg">
-                        <span class="font-bold text-travel-dark">Shree LD.Ramawat Travels</span> acts as an integrator
+                        <span class="font-bold text-travel-dark">Shri L.D. Ramawat Travels</span> acts as an integrator
                         of travel industry in India by providing one-stop/end-to-end solutions for your every travel &amp;
                         comfort need. We are one of the pioneer players who have served more than a million passengers
                         since inception.
@@ -1118,7 +1118,7 @@
                 <h2 class="text-4xl md:text-5xl font-black text-travel-dark mb-4">
                     Why Choose <span class="text-travel-orange">Us</span>
                 </h2>
-                <p class="text-gray-600 text-lg">Experience the difference with Shree LD.Ramawat Travels</p>
+                <p class="text-gray-600 text-lg">Experience the difference with Shri L.D. Ramawat Travels</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -1226,7 +1226,7 @@
 
                                     <div class="absolute inset-0 bg-gradient-to-br from-travel-dark/20 to-travel-orange/20 z-5"></div>
                                     <img src="{{ asset('assets/images/Screenshot 2025-10-30 173827.jpg') }}"
-                                        alt="Shree LD.Ramawat Luxury Bus"
+                                        alt="Shri L.D. Ramawat Luxury Bus"
                                         class="w-full h-full object-cover transform transition-all duration-1000 group-hover:scale-110">
 
                                     <div class="absolute top-6 left-6 bg-white/90 backdrop-blur-sm px-4 py-2 rounded-full shadow-lg z-20">
@@ -1236,7 +1236,7 @@
 
                                 <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-6 z-15">
                                     <h3 class="text-white text-2xl font-bold mb-2">Luxury Coaches</h3>
-                                    <p class="text-white/80 text-sm mb-4">Shree LD.Ramawat premium buses with modern amenities</p>
+                                    <p class="text-white/80 text-sm mb-4">Shri L.D. Ramawat premium buses with modern amenities</p>
                                     <div class="flex items-center gap-4">
                                         <div class="flex items-center gap-1 text-white/90 text-sm">
                                             <i class="fas fa-users text-travel-orange"></i>
@@ -1405,7 +1405,7 @@
                                     </div>
 
                                     <img src="{{ asset('assets/images/Screenshot 2025-10-30 180245.png') }}"
-                                        alt="LD.Ramawat Fleet Overview"
+                                        alt="Shri L.D. Ramawat Fleet Overview"
                                         class="w-full h-full object-cover transform transition-all duration-1000 group-hover:scale-110">
 
                                     <div class="absolute inset-0 bg-gradient-to-br from-travel-orange/30 to-travel-dark/30 z-5"></div>

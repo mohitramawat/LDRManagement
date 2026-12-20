@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\BookingPaymentMode;
+use App\Enums\UpiProvider;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreOtherOfficePaymentRequest;
+use App\Models\OtherOffice;
 use App\Models\OtherOfficePayment;
 use App\Services\OtherOfficeLedgerService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +20,7 @@ class OtherOfficePaymentController extends Controller
         private readonly OtherOfficeLedgerService $ledger,
     ) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse|View
     {
         $this->authorize('viewAny', OtherOfficePayment::class);
 
@@ -29,8 +33,17 @@ class OtherOfficePaymentController extends Controller
             $query->where('other_office_id', (int) $request->input('other_office_id'));
         }
 
-        return response()->json([
-            'other_office_payments' => $query->paginate(25),
+        $payments = $query->paginate(25)->withQueryString();
+
+        if ($request->wantsJson()) {
+            return response()->json(['other_office_payments' => $payments]);
+        }
+
+        return view('admin.other-office-payments.index', [
+            'otherOfficePayments' => $payments,
+            'otherOffices' => OtherOffice::query()->where('is_active', true)->orderBy('office_name')->get(['id', 'office_name']),
+            'paymentModes' => BookingPaymentMode::cases(),
+            'upiProviders' => UpiProvider::cases(),
         ]);
     }
 

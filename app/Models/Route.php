@@ -34,6 +34,11 @@ class Route extends Model
         return $this->belongsTo(City::class, 'destination_city', 'name');
     }
 
+    public function buses(): HasMany
+    {
+        return $this->hasMany(Bus::class, 'current_route_id');
+    }
+
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class, 'route_id');

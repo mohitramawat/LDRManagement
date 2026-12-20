@@ -6,13 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreCityRequest;
 use App\Http\Requests\Admin\UpdateCityRequest;
 use App\Models\City;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class CityController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse|View
     {
         $this->authorize('viewAny', City::class);
 
@@ -27,8 +28,18 @@ class CityController extends Controller
             $query->where('name', 'like', "%{$term}%");
         }
 
-        return response()->json([
-            'cities' => $query->paginate(100),
+        $cities = $query->paginate($request->wantsJson() ? 100 : 25)->withQueryString();
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'cities' => $cities,
+            ]);
+        }
+
+        return view('admin.cities.index', [
+            'cities' => $cities,
+            'activeCount' => City::where('is_active', true)->count(),
+            'totalCount' => City::count(),
         ]);
     }
 

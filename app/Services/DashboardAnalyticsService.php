@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\BookingCollectionChannel;
 use App\Enums\BookingPaymentMode;
+use App\Enums\BookingType;
 use App\Enums\CustomerCreditStatus;
 use App\Models\Booking;
 use App\Models\BookingPayment;
@@ -40,18 +41,24 @@ class DashboardAnalyticsService
 
         $bookings = $bookingQuery->get([
             'id',
+            'booking_type',
             'number_of_seats',
             'total_fare',
             'ldr_commission_amount',
             'agent_commission_amount',
+            'platform_commission_amount',
             'other_office_share_amount',
         ]);
 
         $totalBookings = $bookings->count();
         $totalSeatsSold = 0;
         $grossTicketSales = '0.00';
+        $onlinePlatformSales = '0.00';
         $ldrCommissionIncome = '0.00';
+        $offlineLdrCommission = '0.00';
+        $onlineLdrCommission = '0.00';
         $agentCommissionTotal = '0.00';
+        $onlinePlatformCommissionTotal = '0.00';
         $otherOfficeShareTotal = '0.00';
 
         foreach ($bookings as $booking) {
@@ -59,7 +66,15 @@ class DashboardAnalyticsService
             $grossTicketSales = MonetaryCalculator::add($grossTicketSales, $booking->total_fare);
             $ldrCommissionIncome = MonetaryCalculator::add($ldrCommissionIncome, $booking->ldr_commission_amount);
             $agentCommissionTotal = MonetaryCalculator::add($agentCommissionTotal, $booking->agent_commission_amount);
+            $onlinePlatformCommissionTotal = MonetaryCalculator::add($onlinePlatformCommissionTotal, $booking->platform_commission_amount);
             $otherOfficeShareTotal = MonetaryCalculator::add($otherOfficeShareTotal, $booking->other_office_share_amount);
+
+            if ($booking->booking_type === BookingType::OnlinePlatform) {
+                $onlinePlatformSales = MonetaryCalculator::add($onlinePlatformSales, $booking->total_fare);
+                $onlineLdrCommission = MonetaryCalculator::add($onlineLdrCommission, $booking->ldr_commission_amount);
+            } else {
+                $offlineLdrCommission = MonetaryCalculator::add($offlineLdrCommission, $booking->ldr_commission_amount);
+            }
         }
 
         // Net payment collection grouped by channel & mode (reversal rows negate superseded rows algebraically)
@@ -74,6 +89,7 @@ class DashboardAnalyticsService
         $officeCollection = '0.00';
         $officeCash = '0.00';
         $officeUpi = '0.00';
+        $officeBankCollection = '0.00';
         $officeOtherModes = '0.00';
         $directOwnerReceipts = '0.00';
 
@@ -85,6 +101,9 @@ class DashboardAnalyticsService
                     $officeCash = MonetaryCalculator::add($officeCash, $payment->amount);
                 } elseif ($payment->payment_mode === BookingPaymentMode::Upi) {
                     $officeUpi = MonetaryCalculator::add($officeUpi, $payment->amount);
+                } elseif ($payment->payment_mode === BookingPaymentMode::BankTransfer) {
+                    $officeBankCollection = MonetaryCalculator::add($officeBankCollection, $payment->amount);
+                    $officeOtherModes = MonetaryCalculator::add($officeOtherModes, $payment->amount);
                 } else {
                     $officeOtherModes = MonetaryCalculator::add($officeOtherModes, $payment->amount);
                 }
@@ -133,12 +152,17 @@ class DashboardAnalyticsService
             'total_bookings' => $totalBookings,
             'total_seats_sold' => $totalSeatsSold,
             'gross_ticket_sales' => $grossTicketSales,
+            'online_platform_sales' => $onlinePlatformSales,
             'ldr_commission_income' => $ldrCommissionIncome,
+            'offline_ldr_commission' => $offlineLdrCommission,
+            'online_ldr_commission' => $onlineLdrCommission,
             'agent_commission_total' => $agentCommissionTotal,
+            'online_platform_commission_total' => $onlinePlatformCommissionTotal,
             'other_office_share_total' => $otherOfficeShareTotal,
             'office_collection' => $officeCollection,
             'office_cash' => $officeCash,
             'office_upi' => $officeUpi,
+            'office_bank_collection' => $officeBankCollection,
             'office_other_modes' => $officeOtherModes,
             'direct_owner_receipts' => $directOwnerReceipts,
             'total_customer_received' => $totalCustomerReceived,

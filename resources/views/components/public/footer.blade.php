@@ -17,11 +17,10 @@
             <!-- Company Info -->
             <div class="lg:col-span-1">
                 <div class="flex items-center gap-3 mb-4 bg-white/5 backdrop-blur-sm p-3 rounded-xl border border-white/10">
-                    <div class="w-14 h-14 bg-gradient-to-br from-travel-orange to-travel-gold rounded-xl flex items-center justify-center shadow-lg">
-                        <span class="text-white text-2xl font-black">LD</span>
-                    </div>
+                    <img src="{{ asset('assets/images/sldr-logo-web.png') }}" alt="Shri L.D. Ramawat Travels"
+                         class="w-14 h-14 rounded-full object-contain bg-white shadow-lg shrink-0">
                     <div>
-                        <h3 class="text-xl font-black text-white drop-shadow-lg">Shree LD.Ramawat</h3>
+                        <h3 class="text-xl font-black text-white drop-shadow-lg">Shri L.D. Ramawat</h3>
                         <p class="text-xs text-travel-orange font-semibold">TRAVELS</p>
                     </div>
                 </div>
@@ -155,7 +154,7 @@
         <div class="border-t border-white/10 pt-8">
             <div class="flex flex-col md:flex-row items-center justify-between gap-4">
                 <p class="text-gray-300 text-sm">
-                    &copy; 2024 <span class="text-white font-bold">Shree LD.Ramawat Travels</span>. All rights reserved.
+                    &copy; {{ date('Y') }} <span class="text-white font-bold">Shri L.D. Ramawat Travels</span>. All rights reserved.
                 </p>
                 <div class="flex items-center gap-6 text-sm">
                     <a href="#" class="text-gray-300 hover:text-travel-orange transition-colors">Privacy Policy</a>

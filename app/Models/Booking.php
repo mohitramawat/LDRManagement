@@ -10,6 +10,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Booking extends Model
 {
+    public const DEFAULT_ONLINE_PLATFORM_RATE = '15.00';
+
+    public const DEFAULT_ONLINE_OFFICE_RATE = '10.00';
+
+    /** @var array<int, string> */
+    public const ONLINE_PLATFORMS = [
+        'RedBus',
+        'AbhiBus',
+        'MakeMyTrip',
+        'Paytm',
+        'Other',
+    ];
+
     protected $table = 'bookings';
 
     protected $fillable = [
@@ -32,10 +45,13 @@ class Booking extends Model
         'route_name_snapshot',
         'agent_name_snapshot',
         'other_office_name_snapshot',
+        'online_platform_name',
         'ldr_commission_rate',
         'ldr_commission_amount',
         'agent_commission_rate',
         'agent_commission_amount',
+        'platform_commission_rate',
+        'platform_commission_amount',
         'other_office_share_rate',
         'other_office_share_amount',
         'owner_payable_before_supplies',
@@ -55,6 +71,8 @@ class Booking extends Model
             'ldr_commission_amount' => 'decimal:2',
             'agent_commission_rate' => 'decimal:2',
             'agent_commission_amount' => 'decimal:2',
+            'platform_commission_rate' => 'decimal:2',
+            'platform_commission_amount' => 'decimal:2',
             'other_office_share_rate' => 'decimal:2',
             'other_office_share_amount' => 'decimal:2',
             'owner_payable_before_supplies' => 'decimal:2',
@@ -131,6 +149,15 @@ class Booking extends Model
         return $query->whereIn('booking_type', [
             BookingType::DirectOffice->value,
             BookingType::Agent->value,
+        ]);
+    }
+
+    public function scopeOnlyOwnerPayable(Builder $query): Builder
+    {
+        return $query->whereIn('booking_type', [
+            BookingType::DirectOffice->value,
+            BookingType::Agent->value,
+            BookingType::OnlinePlatform->value,
         ]);
     }
 

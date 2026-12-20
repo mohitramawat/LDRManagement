@@ -236,12 +236,11 @@ class Task04AdminAuthorizationAndHttpTest extends TestCase
             ->assertOk()
             ->assertJson(['occupied_seats' => ['L1', 'L2']]);
 
-        // Independent journey route on same bus without fixed bus route restriction
+        // Other Office booking (no bus_id, manual route; strictly isolated from Owner Ledger)
         $this->postJson('/admin/bookings', [
             'booking_type' => 'other_office',
-            'bus_id' => $bus->id,
-            'from_city_id' => $jodhpur->id,
-            'to_city_id' => $ajmer->id,
+            'origin_city' => 'Phalodi Junction',
+            'destination_city' => 'Ajmer Bypass',
             'other_office_id' => $otherOffice->id,
             'travel_date' => '2026-11-10',
             'customer_name' => 'Partner Passenger',
@@ -249,7 +248,9 @@ class Task04AdminAuthorizationAndHttpTest extends TestCase
             'number_of_seats' => 1,
             'seat_numbers' => ['L1'],
             'fare_per_seat' => '1000.00',
-        ])->assertCreated()->assertJsonPath('booking.owner_id', null);
+        ])->assertCreated()
+            ->assertJsonPath('booking.bus_id', null)
+            ->assertJsonPath('booking.owner_id', null);
 
         // Payment installment + reversal/replacement + excess confirmation credit
         $payResp = $this->postJson("/admin/bookings/{$bookingId}/payments", [
@@ -320,9 +321,6 @@ class Task04AdminAuthorizationAndHttpTest extends TestCase
             ->assertOk()
             ->assertJsonPath('owner_voucher.workflow_status', OwnerVoucherStatus::Finalized->value);
 
-        // Finalized voucher blocks direct booking permanent deletion (422 DomainException mapped cleanly)
-        $this->deleteJson("/admin/bookings/{$bookingId}")->assertUnprocessable();
-
         // Owner Voucher PDF DTO strictly excludes internal LDR & Agent commission totals and gross fare
         $pdfResp = $this->getJson("/admin/owner-vouchers/{$voucherId}/pdf")->assertOk();
         $pdfData = $pdfResp->json('voucher_pdf');
@@ -331,12 +329,13 @@ class Task04AdminAuthorizationAndHttpTest extends TestCase
         $this->assertArrayNotHasKey('agent_commission_total', $pdfData);
         $this->assertSame('1800.00', $pdfData['net_owner_payable']);
 
-        // Reopen -> delete booking -> deletion log exists -> supply delete works
+        // Reopen also remains supported for Admin supply-rate updates; direct cancel/delete works anytime & recalculates voucher
         $this->postJson("/admin/owner-vouchers/{$voucherId}/reopen", ['reopen_reason' => 'Fix booking'])
             ->assertOk()
             ->assertJsonPath('owner_voucher.workflow_status', OwnerVoucherStatus::Reopened->value);
 
         $this->deleteJson("/admin/bookings/{$bookingId}")->assertOk();
+        $this->assertSame('0.00', OwnerVoucher::findOrFail($voucherId)->gross_fare_total);
         $this->assertDatabaseHas('booking_deletion_logs', [
             'booking_reference' => $bookingResp->json('booking.booking_reference'),
             'deleted_by' => $this->admin->id,

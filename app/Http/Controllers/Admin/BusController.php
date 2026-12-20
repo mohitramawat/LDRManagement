@@ -6,17 +6,22 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreBusRequest;
 use App\Http\Requests\Admin\UpdateBusRequest;
 use App\Models\Bus;
+use App\Models\BusOwner;
+use App\Models\Route as TravelRoute;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class BusController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse|View
     {
         $this->authorize('viewAny', Bus::class);
 
-        $query = Bus::query()->with('owner')->orderBy('bus_number');
+        $query = Bus::query()
+            ->with(['owner', 'currentRoute', 'bookings' => fn ($q) => $q->with('route')->latest('travel_date')->latest('id')->limit(1)])
+            ->orderBy('bus_number');
 
         if ($request->filled('owner_id')) {
             $query->where('owner_id', (int) $request->input('owner_id'));
@@ -31,8 +36,16 @@ class BusController extends Controller
             $query->where('bus_number', 'like', "%{$term}%");
         }
 
-        return response()->json([
-            'buses' => $query->paginate(25),
+        $buses = $query->paginate(25)->withQueryString();
+
+        if ($request->wantsJson()) {
+            return response()->json(['buses' => $buses]);
+        }
+
+        return view('admin.buses.index', [
+            'buses' => $buses,
+            'owners' => BusOwner::query()->orderBy('name')->get(['id', 'name', 'is_active']),
+            'routes' => TravelRoute::query()->where('is_active', true)->orderBy('route_name')->get(['id', 'route_name']),
         ]);
     }
 
@@ -43,17 +56,25 @@ class BusController extends Controller
         $bus = Bus::create([
             ...$request->validated(),
             'is_active' => $request->boolean('is_active', true),
-        ])->load('owner');
+        ])->load(['owner', 'currentRoute']);
 
         return $this->actionResponse($request, ['bus' => $bus], 'Bus created.', 201);
     }
 
-    public function show(Bus $bus): JsonResponse
+    public function show(Request $request, Bus $bus): JsonResponse|View
     {
         $this->authorize('view', $bus);
 
-        return response()->json([
-            'bus' => $bus->load('owner'),
+        $bus->load(['owner', 'currentRoute', 'bookings' => fn ($q) => $q->with('route')->latest('travel_date')->latest('id')->limit(10)]);
+
+        if ($request->wantsJson()) {
+            return response()->json(['bus' => $bus]);
+        }
+
+        return view('admin.buses.show', [
+            'bus' => $bus,
+            'owners' => BusOwner::query()->orderBy('name')->get(['id', 'name', 'is_active']),
+            'routes' => TravelRoute::query()->where('is_active', true)->orderBy('route_name')->get(['id', 'route_name']),
         ]);
     }
 
@@ -63,6 +84,6 @@ class BusController extends Controller
 
         $bus->update($request->validated());
 
-        return $this->actionResponse($request, ['bus' => $bus->fresh()->load('owner')], 'Bus updated.');
+        return $this->actionResponse($request, ['bus' => $bus->fresh()->load(['owner', 'currentRoute'])], 'Bus updated.');
     }
 }

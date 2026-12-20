@@ -41,9 +41,12 @@ class AuthenticationTest extends TestCase
 
     public function test_user_can_login_and_logout_with_standard_fortify(): void
     {
+        $this->seed(RoleSeeder::class);
+
         $user = User::factory()->create([
             'password' => Hash::make('SecretPass123!'),
         ]);
+        $user->assignRole('Admin');
 
         $response = $this->post('/login', [
             'email' => $user->email,
@@ -51,12 +54,15 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticatedAs($user);
-        $response->assertRedirect(route('dashboard'));
+        $response->assertRedirect('/admin/dashboard');
 
-        $this->get(route('dashboard'))
+        $this->get(route('dashboard'))->assertRedirect('/admin/dashboard');
+
+        $this->get('/admin/dashboard')
             ->assertOk()
             ->assertSee($user->name)
-            ->assertSee('Standard Password Session');
+            ->assertDontSee('Phase 0.1 Authentication Foundation')
+            ->assertDontSee('Journey Made Better');
 
         $logoutResponse = $this->post(route('logout'));
         $this->assertGuest();

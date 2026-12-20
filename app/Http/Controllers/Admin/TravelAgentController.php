@@ -6,13 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreTravelAgentRequest;
 use App\Http\Requests\Admin\UpdateTravelAgentRequest;
 use App\Models\TravelAgent;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class TravelAgentController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse|View
     {
         $this->authorize('viewAny', TravelAgent::class);
 
@@ -30,8 +31,14 @@ class TravelAgentController extends Controller
             });
         }
 
-        return response()->json([
-            'travel_agents' => $query->paginate(25),
+        $agents = $query->paginate(25)->withQueryString();
+
+        if ($request->wantsJson()) {
+            return response()->json(['travel_agents' => $agents]);
+        }
+
+        return view('admin.travel-agents.index', [
+            'travelAgents' => $agents,
         ]);
     }
 

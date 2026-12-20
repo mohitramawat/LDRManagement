@@ -66,8 +66,14 @@ class DatabaseFoundationSchemaTest extends TestCase
         $this->assertSame(2, DB::table('supply_items')->count());
         $this->assertSame(8, DB::table('office_expense_categories')->count());
         $this->assertSame(52, DB::table('cities')->count());
+        $this->assertSame(48, DB::table('travel_agents')->count());
+        $this->assertSame(48, DB::table('other_offices')->count());
         $this->assertTrue(DB::table('cities')->where('name', 'CHERAI (RAJSTHAN)')->exists());
         $this->assertTrue(DB::table('cities')->where('name', 'MEHSANA (GUJARAT)')->exists());
+        $this->assertTrue(DB::table('travel_agents')->where('name', 'APEX CHANDRA TRAVELS')->exists());
+        $this->assertTrue(DB::table('other_offices')->where('office_name', 'APEX CHANDRA TRAVELS')->exists());
+        $this->assertTrue(DB::table('travel_agents')->where('name', 'Jeetu bhai Laxmi')->exists());
+        $this->assertTrue(DB::table('other_offices')->where('office_name', 'Jeetu bhai Laxmi')->exists());
 
         // Case-insensitive duplicate city insert rejected by uq_cities_name
         $this->assertQueryFails(fn () => DB::table('cities')->insert([
@@ -84,6 +90,8 @@ class DatabaseFoundationSchemaTest extends TestCase
         $this->assertSame(2, DB::table('supply_items')->count());
         $this->assertSame(8, DB::table('office_expense_categories')->count());
         $this->assertSame(52, DB::table('cities')->count());
+        $this->assertSame(48, DB::table('travel_agents')->count());
+        $this->assertSame(48, DB::table('other_offices')->count());
         $this->assertSame('450.00', DB::table('supply_items')->where('code', 'bedsheet_set')->value('default_rate'));
     }
 

@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Staff Sign In - Shri L.D. Ramawat Travels')</title>
+    <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -17,9 +19,8 @@
             <!-- Brand Header -->
             <div class="text-center mb-8">
                 <a href="{{ route('home') }}" class="inline-flex items-center gap-3 group">
-                    <div class="w-12 h-12 rounded-xl bg-ldr-navy text-ldr-gold font-black text-xl flex items-center justify-center shadow-md border border-ldr-gold/40">
-                        LD
-                    </div>
+                    <img src="{{ asset('assets/images/sldr-logo-web.png') }}" alt="Shri L.D. Ramawat Travels"
+                         class="w-14 h-14 rounded-full object-contain bg-white shadow-md border border-ldr-gold/40">
                     <div class="text-left">
                         <div class="text-xl font-bold text-ldr-navy tracking-tight">Shri L.D. Ramawat Travels</div>
                         <div class="text-xs font-semibold uppercase tracking-widest text-ldr-gold-dark">Management Portal</div>

@@ -19,6 +19,8 @@ class DatabaseSeeder extends Seeder
             SupplyItemSeeder::class,
             OfficeExpenseCategorySeeder::class,
             CitySeeder::class,
+            TravelAgentSeeder::class,
+            OtherOfficeSeeder::class,
         ]);
     }
 }

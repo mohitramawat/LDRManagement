@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', 'About Us - Shree LD.Ramawat Travels')
+@section('title', 'About Us - Shri L.D. Ramawat Travels')
 
 @push('head')
 <style>
@@ -70,7 +70,7 @@
                     <div class="h-1 w-20 bg-gradient-to-r from-travel-orange to-travel-gold rounded-full"></div>
 
                     <p class="text-gray-700 leading-relaxed text-lg">
-                        <span class="font-bold text-travel-dark">Late. Lal Das Ramawat</span> established Shree LD.Ramawat Travels in 1962 with a vision to revolutionize the travel industry in India. His dedication to providing safe, comfortable, and affordable transportation solutions laid the foundation for what has become one of India's most trusted travel service providers.
+                        <span class="font-bold text-travel-dark">Late. Lal Das Ramawat</span> established Shri L.D. Ramawat Travels in 1962 with a vision to revolutionize the travel industry in India. His dedication to providing safe, comfortable, and affordable transportation solutions laid the foundation for what has become one of India's most trusted travel service providers.
                     </p>
 
                     <p class="text-gray-700 leading-relaxed">

@@ -12,6 +12,8 @@ class Bus extends Model
 
     protected $fillable = [
         'owner_id',
+        'current_route_id',
+        'online_office_commission_rate',
         'bus_number',
         'is_active',
         'notes',
@@ -20,13 +22,26 @@ class Bus extends Model
     protected function casts(): array
     {
         return [
+            'online_office_commission_rate' => 'decimal:2',
             'is_active' => 'boolean',
         ];
+    }
+
+    public function effectiveOnlineOfficeCommissionRate(): string
+    {
+        return $this->online_office_commission_rate !== null
+            ? number_format((float) $this->online_office_commission_rate, 2, '.', '')
+            : '10.00';
     }
 
     public function owner(): BelongsTo
     {
         return $this->belongsTo(BusOwner::class, 'owner_id');
+    }
+
+    public function currentRoute(): BelongsTo
+    {
+        return $this->belongsTo(Route::class, 'current_route_id');
     }
 
     public function bookings(): HasMany

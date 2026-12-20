@@ -17,6 +17,9 @@ class UpdateRouteRequest extends AdminFormRequest
             'destination_city' => ['sometimes', 'nullable', 'string', 'max:80'],
             'route_name' => ['sometimes', 'nullable', 'string', 'max:150'],
             'is_active' => ['sometimes', 'boolean'],
+            'bus_ids_submitted' => ['sometimes', 'boolean'],
+            'bus_ids' => ['sometimes', 'array'],
+            'bus_ids.*' => ['integer', 'exists:buses,id'],
         ];
     }
 
