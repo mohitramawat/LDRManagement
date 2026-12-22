@@ -213,6 +213,7 @@ class OwnerVoucherController extends Controller
                     'settlement_status' => $dto->settlementStatus->value,
                     'previous_payments' => $dto->previousPayments,
                     'route_breakdown' => $dto->routeBreakdown,
+                    'daily_route_entries' => $dto->dailyRouteEntries,
                 ],
             ]);
         }

@@ -482,6 +482,7 @@ class OwnerVoucherService
         $offlineSeats = 0;
         $onlineSeats = 0;
         $sleeperSeats = 0;
+        $sittingSeats = 0;
         $grossFare = '0.00';
         $ldrCommission = '0.00';
         $agentCommission = '0.00';
@@ -498,7 +499,10 @@ class OwnerVoucherService
             $distinctRoutes[$booking->route_name_snapshot] = true;
             $seatsCount = (int) $booking->number_of_seats;
             $totalSeats += $seatsCount;
-            if (! preg_match('/^\d+\s+Sitting\b/i', (string) $booking->seat_numbers_summary)) {
+            $seatSummaryText = (string) $booking->seat_numbers_summary;
+            if (\App\DTOs\OwnerVoucherPdfDto::classifyVoucherSeatType($seatsCount, $seatSummaryText) === 'sitting') {
+                $sittingSeats += $seatsCount;
+            } else {
                 $sleeperSeats += $seatsCount;
             }
 
@@ -623,6 +627,7 @@ class OwnerVoucherService
             'offline_seats_count' => $offlineSeats,
             'online_seats_count' => $onlineSeats,
             'sleeper_seats_count' => $sleeperSeats,
+            'sitting_seats_count' => $sittingSeats,
             'gross_fare_total' => $grossFare,
             'ldr_commission_total' => $ldrCommission,
             'agent_commission_total' => $agentCommission,

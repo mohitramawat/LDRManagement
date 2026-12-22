@@ -70,8 +70,49 @@
     <!-- Swiper JS -->
     <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
 
-    <!-- Custom JS (Preserved from Original Website) -->
-    <script src="{{ asset('assets/js/script.js') }}"></script>
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <!-- Custom JS (Preserved from Original Website, Cache-Busted) -->
+    <script src="{{ asset('assets/js/script.js') }}?v={{ filemtime(public_path('assets/js/script.js')) }}"></script>
+
+    @if (session('contact_status') || session('newsletter_status') || $errors->contact->any() || $errors->newsletter->any())
+        @php
+            $swalTitle = session('contact_status')
+                ? 'Inquiry Received!'
+                : (session('newsletter_status')
+                    ? (str_contains((string) session('newsletter_status'), 'already') ? 'Already Subscribed' : 'Subscribed!')
+                    : 'Please Check Form');
+            $swalIcon = (session('contact_status') || session('newsletter_status'))
+                ? (str_contains((string) session('newsletter_status'), 'already') ? 'info' : 'success')
+                : 'error';
+            $swalText = session('contact_status')
+                ?? session('newsletter_status')
+                ?? ($errors->contact->first() ?: $errors->newsletter->first());
+        @endphp
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: @js($swalIcon),
+                        title: @js($swalTitle),
+                        text: @js($swalText),
+                        confirmButtonText: 'OK',
+                        confirmButtonColor: '#442E3A',
+                        iconColor: @js($swalIcon === 'success' ? '#10B981' : ($swalIcon === 'info' ? '#B6844E' : '#E11D48')),
+                        background: '#FDF6EE',
+                        color: '#442E3A',
+                        timer: 5000,
+                        timerProgressBar: true,
+                        customClass: {
+                            popup: 'rounded-2xl shadow-2xl border border-[#D4A574]/50',
+                            confirmButton: 'rounded-xl px-8 py-2.5 font-bold',
+                        },
+                    });
+                }
+            });
+        </script>
+    @endif
 
     @stack('scripts')
 </body>

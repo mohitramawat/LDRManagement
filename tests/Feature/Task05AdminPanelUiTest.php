@@ -277,10 +277,11 @@ class Task05AdminPanelUiTest extends TestCase
         $this->assertSame('1350.00', $otherCreated->other_office_share_amount);
         $this->get('/admin/bookings')->assertOk()->assertSee('Marwar Counter');
 
-        // Bus Kit Entry UI & toggle / both / all_given / reset_day actions
+        // Bus Supplements UI & toggle / both / all_given / reset_day actions
         $this->get('/admin/daily-supplies?issue_date=2026-12-26')
             ->assertOk()
-            ->assertSee('Bus Kit Entry')
+            ->assertSee('Bus Supplements')
+            ->assertDontSee('Bus Kit Entry')
             ->assertSee('RJ-14-UI-4040')
             ->assertSee('Both given together');
 
@@ -306,5 +307,27 @@ class Task05AdminPanelUiTest extends TestCase
             'issue_date' => '2026-12-26',
             'action' => 'all_given',
         ])->assertOk()->assertJsonPath('kit_state.full', 1)->assertJsonPath('kit_state.pct', 100);
+
+        // Linked bus & owner cannot be deleted; unused bus & owner delete cleanly
+        $this->deleteJson(route('admin.buses.destroy', $bus))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['domain']);
+        $this->deleteJson(route('admin.bus-owners.destroy', $owner))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['domain']);
+
+        $tempOwner = \App\Models\BusOwner::create(['name' => 'Temp Owner', 'is_active' => true]);
+        $tempBus = \App\Models\Bus::create(['owner_id' => $tempOwner->id, 'bus_number' => 'RJ-19-TMP-0001', 'is_active' => true]);
+
+        $this->get('/admin/buses')->assertOk()->assertSee('Delete');
+        $this->get('/admin/bus-owners')->assertOk()->assertSee('Delete');
+
+        $this->delete(route('admin.buses.destroy', $tempBus))
+            ->assertRedirect(route('admin.buses.index'));
+        $this->assertDatabaseMissing('buses', ['id' => $tempBus->id]);
+
+        $this->delete(route('admin.bus-owners.destroy', $tempOwner))
+            ->assertRedirect(route('admin.bus-owners.index'));
+        $this->assertDatabaseMissing('bus_owners', ['id' => $tempOwner->id]);
     }
 }

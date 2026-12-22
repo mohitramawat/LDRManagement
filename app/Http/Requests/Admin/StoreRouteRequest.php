@@ -48,6 +48,7 @@ class StoreRouteRequest extends AdminFormRequest
                     }
 
                     $dup = Route::query()
+                        ->where('is_master_route', true)
                         ->whereRaw('LOWER(TRIM(origin_city)) = ?', [mb_strtolower(trim($from->name))])
                         ->whereRaw('LOWER(TRIM(destination_city)) = ?', [mb_strtolower(trim($to->name))])
                         ->exists();

@@ -68,13 +68,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     // ========== Form Handling ==========
-    const forms = document.querySelectorAll('form');
-    forms.forEach(form => {
-        form.addEventListener('submit', (e) => {
-            e.preventDefault();
-            alert('Thank you! We will get back to you shortly.');
-        });
-    });
+    // Public forms submit directly to Laravel backend routes (CSRF + DB persistence + SweetAlert2 feedback).
     
     // ========== Date Validation ==========
     const dateInputs = document.querySelectorAll('input[type="date"]');
@@ -111,6 +105,3 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 // ========== Window Load Events ==========
-window.addEventListener('load', () => {
-    console.log('LDRAmawat Travels - Website Loaded Successfully!');
-});

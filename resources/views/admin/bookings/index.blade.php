@@ -14,7 +14,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                     <h1 class="text-lg font-extrabold text-ldr-navy">Bookings</h1>
-                    <p class="text-xs text-slate-500 mt-0.5">Manual bookings across Direct Office, Travel Agent, and Other Office channels.</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Bookings across Offline (Direct Office, Travel Agent, Other Office) &amp; Online Platform channels.</p>
                 </div>
                 <div class="flex items-center gap-2.5">
                     <a href="{{ route('admin.bookings.deletion-logs') }}"
@@ -28,7 +28,31 @@
                 </div>
             </div>
 
-            <form method="GET" action="{{ route('admin.bookings.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 pt-2 border-t border-slate-100">
+            <!-- Quick Offline / Online Filter Pills -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <div class="inline-flex rounded-xl bg-[#F5F0EB] p-1 border border-[#D4A574]/35 text-xs font-bold">
+                    <a href="{{ route('admin.bookings.index', array_filter(array_merge(request()->except(['channel', 'booking_type', 'page'])))) }}"
+                       class="px-3.5 py-1.5 rounded-lg transition {{ ($channel ?? '') === '' ? 'bg-[#442E3A] text-white shadow-2xs' : 'text-[#442E3A] hover:bg-white' }}">
+                        All ({{ $channelCounts['all'] ?? $bookings->total() }})
+                    </a>
+                    <a href="{{ route('admin.bookings.index', array_filter(array_merge(request()->except(['booking_type', 'page']), ['channel' => 'offline']))) }}"
+                       class="px-3.5 py-1.5 rounded-lg transition {{ ($channel ?? '') === 'offline' ? 'bg-[#442E3A] text-white shadow-2xs' : 'text-[#442E3A] hover:bg-white' }}">
+                        Offline ({{ $channelCounts['offline'] ?? 0 }})
+                    </a>
+                    <a href="{{ route('admin.bookings.index', array_filter(array_merge(request()->except(['booking_type', 'page']), ['channel' => 'online']))) }}"
+                       class="px-3.5 py-1.5 rounded-lg transition {{ ($channel ?? '') === 'online' ? 'bg-indigo-700 text-white shadow-2xs' : 'text-indigo-800 hover:bg-white' }}">
+                        Online ({{ $channelCounts['online'] ?? 0 }})
+                    </a>
+                </div>
+                @if(($channel ?? '') !== '' || request()->filled('search') || request()->filled('booking_type') || request()->filled('bus_id') || request()->filled('from_date') || request()->filled('to_date'))
+                    <a href="{{ route('admin.bookings.index') }}" class="text-xs font-semibold text-[#8B6F7E] hover:text-[#442E3A]">Clear Filters</a>
+                @endif
+            </div>
+
+            <form method="GET" action="{{ route('admin.bookings.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+                @if(($channel ?? '') !== '')
+                    <input type="hidden" name="channel" value="{{ $channel }}">
+                @endif
                 <input type="search" name="search" value="{{ request('search') }}" placeholder="Ref, customer, mobile..."
                        class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium lg:col-span-2">
                 <select name="booking_type" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium">
@@ -90,9 +114,15 @@
                                         <div class="font-semibold text-slate-700">{{ $booking->bus_number_snapshot ?? ($booking->other_office_name_snapshot ?: 'Other Office Bus') }}</div>
                                         <div class="text-[11px] text-slate-500">{{ $booking->route_name_snapshot }}</div>
                                     </td>
-                                    <td class="px-4 py-3">
-                                        <span class="font-semibold text-ldr-navy">{{ $booking->number_of_seats }}</span>
-                                        <div class="text-[11px] text-slate-500 truncate max-w-[140px]">{{ $booking->seat_numbers_summary }}</div>
+                                    <td class="px-4 py-3 whitespace-nowrap">
+                                        @php
+                                            $seatDisp = \App\DTOs\OwnerVoucherPdfDto::formatBookingSeatDisplay(
+                                                (int) $booking->number_of_seats,
+                                                (string) $booking->seat_numbers_summary
+                                            );
+                                        @endphp
+                                        <span class="font-semibold {{ $seatDisp['is_shared_sitting'] ? 'text-[#442E3A]' : 'text-ldr-navy' }}">{{ $seatDisp['headline'] }}</span>
+                                        <div class="text-[11px] {{ $seatDisp['is_shared_sitting'] ? 'text-[#0F766E] font-semibold' : 'text-slate-500' }}">{{ $seatDisp['subtext'] }}</div>
                                     </td>
                                     <td class="px-4 py-3 text-right font-bold text-ldr-navy whitespace-nowrap">
                                         ₹{{ number_format((float)$booking->total_fare, 2) }}

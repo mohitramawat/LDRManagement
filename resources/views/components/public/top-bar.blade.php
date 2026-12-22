@@ -11,11 +11,9 @@
                 <span>info@ldramawat.com</span>
             </a>
         </div>
-        <div class="hidden md:flex items-center gap-4">
-            <a href="#" aria-label="Facebook" class="hover:text-travel-orange transition"><i class="fab fa-facebook"></i></a>
-            <a href="#" aria-label="Twitter" class="hover:text-travel-orange transition"><i class="fab fa-twitter"></i></a>
-            <a href="#" aria-label="Instagram" class="hover:text-travel-orange transition"><i class="fab fa-instagram"></i></a>
-            <a href="#" aria-label="LinkedIn" class="hover:text-travel-orange transition"><i class="fab fa-linkedin"></i></a>
+        <div class="hidden md:flex items-center gap-2 text-xs text-white/80 font-medium">
+            <i class="fas fa-shield-alt text-travel-orange"></i>
+            <span>Trusted Since 1962 &bull; 24/7 Passenger Support</span>
         </div>
     </div>
 </div>

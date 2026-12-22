@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreBusOwnerRequest;
 use App\Http\Requests\Admin\UpdateBusOwnerRequest;
 use App\Models\BusOwner;
+use DomainException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class BusOwnerController extends Controller
 {
@@ -74,5 +76,51 @@ class BusOwnerController extends Controller
         $busOwner->update($request->validated());
 
         return $this->actionResponse($request, ['owner' => $busOwner->fresh()], 'Bus owner updated.');
+    }
+
+    public function destroy(Request $request, BusOwner $busOwner): JsonResponse|RedirectResponse
+    {
+        $this->authorize('delete', $busOwner);
+
+        $ownerName = $busOwner->name;
+
+        $this->runService(function () use ($busOwner, $ownerName): void {
+            $blockers = [];
+
+            $busesCount = DB::table('buses')->where('owner_id', $busOwner->id)->count();
+            if ($busesCount > 0) {
+                $blockers[] = "{$busesCount} bus(es)";
+            }
+
+            $bookingsCount = DB::table('bookings')->where('owner_id', $busOwner->id)->count();
+            if ($bookingsCount > 0) {
+                $blockers[] = "{$bookingsCount} booking(s)";
+            }
+
+            $vouchersCount = DB::table('owner_vouchers')->where('owner_id', $busOwner->id)->count();
+            if ($vouchersCount > 0) {
+                $blockers[] = "{$vouchersCount} voucher(s)";
+            }
+
+            $suppliesCount = DB::table('daily_bus_supplies')->where('owner_id', $busOwner->id)->count();
+            if ($suppliesCount > 0) {
+                $blockers[] = "{$suppliesCount} daily supply entry(ies)";
+            }
+
+            $paymentsCount = DB::table('owner_payments')->where('owner_id', $busOwner->id)->count();
+            if ($paymentsCount > 0) {
+                $blockers[] = "{$paymentsCount} owner payment(s)";
+            }
+
+            if ($blockers !== []) {
+                throw new DomainException(
+                    "Cannot delete Owner {$ownerName} because it is linked to ".implode(', ', $blockers).'. Remove linked records or mark the owner Inactive instead.'
+                );
+            }
+
+            $busOwner->delete();
+        });
+
+        return $this->actionResponse($request, ['deleted_owner_id' => $busOwner->id], "Bus owner {$ownerName} deleted.", 200, route('admin.bus-owners.index'));
     }
 }

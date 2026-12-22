@@ -624,6 +624,7 @@ class BookingService
             'origin_city' => $originName,
             'destination_city' => $destName,
             'is_active' => true,
+            'is_master_route' => false,
         ]);
     }
 
@@ -681,6 +682,7 @@ class BookingService
             'origin_city' => $fromCity->name,
             'destination_city' => $toCity->name,
             'is_active' => true,
+            'is_master_route' => false,
         ]);
     }
 

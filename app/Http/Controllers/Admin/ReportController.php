@@ -52,6 +52,8 @@ class ReportController extends Controller
         $busId = $request->filled('bus_id') ? (int) $request->input('bus_id') : null;
         $routeId = $request->filled('route_id') ? (int) $request->input('route_id') : null;
         $bookingType = $request->filled('booking_type') ? (string) $request->input('booking_type') : null;
+        $rawChannel = (string) $request->input('channel', '');
+        $channel = in_array($rawChannel, ['offline', 'online'], true) ? $rawChannel : '';
         $search = $request->filled('search') ? trim((string) $request->input('search')) : null;
         $year = (int) $request->input('year', now()->year);
         $month = (int) $request->input('month', now()->month);
@@ -60,7 +62,61 @@ class ReportController extends Controller
         $expenseMonthly = $this->officeExpenses->getMonthlySummary($year, $month);
         $tab1Metrics = $this->buildPeriodChannelAndFlowMetrics($fromDate, $toDate);
 
-        // Tab 1: Payment Breakdown, Reversals & Credits
+        // Side-by-side Offline vs Online period totals (independent of table pagination)
+        $channelBaseQuery = Booking::query()
+            ->when($fromDate !== null, fn ($q) => $q->whereDate('travel_date', '>=', $fromDate))
+            ->when($toDate !== null, fn ($q) => $q->whereDate('travel_date', '<=', $toDate))
+            ->when($busId !== null, fn ($q) => $q->where('bus_id', $busId))
+            ->when($routeId !== null, fn ($q) => $q->where('route_id', $routeId))
+            ->get([
+                'booking_type',
+                'number_of_seats',
+                'total_fare',
+                'ldr_commission_amount',
+                'agent_commission_amount',
+                'platform_commission_amount',
+                'other_office_share_amount',
+                'owner_payable_before_supplies',
+            ]);
+
+        $summarizeBucket = static function (iterable $rows): array {
+            $count = 0;
+            $seats = 0;
+            $gross = '0.00';
+            $ldr = '0.00';
+            $agent = '0.00';
+            $platform = '0.00';
+            $other = '0.00';
+            $ownerPay = '0.00';
+            foreach ($rows as $row) {
+                $count++;
+                $seats += (int) $row->number_of_seats;
+                $gross = MonetaryCalculator::add($gross, (string) $row->total_fare);
+                $ldr = MonetaryCalculator::add($ldr, (string) $row->ldr_commission_amount);
+                $agent = MonetaryCalculator::add($agent, (string) $row->agent_commission_amount);
+                $platform = MonetaryCalculator::add($platform, (string) $row->platform_commission_amount);
+                $other = MonetaryCalculator::add($other, (string) $row->other_office_share_amount);
+                $ownerPay = MonetaryCalculator::add($ownerPay, (string) $row->owner_payable_before_supplies);
+            }
+
+            return [
+                'count' => $count,
+                'seats' => $seats,
+                'gross_fare' => $gross,
+                'ldr_commission' => $ldr,
+                'agent_commission' => $agent,
+                'platform_commission' => $platform,
+                'other_office_share' => $other,
+                'owner_payable' => $ownerPay,
+            ];
+        };
+
+        $offlineVsOnline = [
+            'offline' => $summarizeBucket($channelBaseQuery->filter(fn ($b) => $b->booking_type !== BookingType::OnlinePlatform)),
+            'online' => $summarizeBucket($channelBaseQuery->filter(fn ($b) => $b->booking_type === BookingType::OnlinePlatform)),
+        ];
+
+        // Tab 1: Payment Breakdown, Reversals & Credits (always shows all collections)
         $paymentsQuery = BookingPayment::query()->with('booking')->latest('payment_date')->latest('id');
         if ($fromDate !== null) {
             $paymentsQuery->whereDate('payment_date', '>=', $fromDate);
@@ -124,6 +180,11 @@ class ReportController extends Controller
         if ($routeId !== null) {
             $bookingsQuery->where('route_id', $routeId);
         }
+        if ($channel === 'online') {
+            $bookingsQuery->where('booking_type', BookingType::OnlinePlatform->value);
+        } elseif ($channel === 'offline') {
+            $bookingsQuery->where('booking_type', '!=', BookingType::OnlinePlatform->value);
+        }
         if ($bookingType !== null) {
             $bookingsQuery->where('booking_type', $bookingType);
         }
@@ -141,11 +202,15 @@ class ReportController extends Controller
             'bus_number_snapshot',
             'route_name_snapshot',
             'number_of_seats',
+            'seat_numbers_summary',
             'total_fare',
             'ldr_commission_amount',
             'agent_commission_amount',
+            'platform_commission_amount',
             'other_office_share_amount',
+            'owner_payable_before_supplies',
         ]);
+        $filteredReportSummary = $summarizeBucket($allFilteredBookings);
 
         $bookingTypeBreakdown = $this->groupBookingSummary($allFilteredBookings, fn ($b) => $b->booking_type->label());
         $busBookingBreakdown = $this->groupBookingSummary($allFilteredBookings, fn ($b) => $b->bus_number_snapshot ?: 'Other Office (No Bus)');
@@ -266,6 +331,9 @@ class ReportController extends Controller
             'busId' => $busId,
             'routeId' => $routeId,
             'bookingType' => $bookingType,
+            'channel' => $channel,
+            'offlineVsOnline' => $offlineVsOnline,
+            'filteredReportSummary' => $filteredReportSummary,
             'search' => $search,
             'year' => $year,
             'month' => $month,
@@ -703,6 +771,8 @@ class ReportController extends Controller
                     'label' => $key,
                     'count' => 0,
                     'seats' => 0,
+                    'sleepers' => 0,
+                    'sitting' => 0,
                     'gross_fare' => '0.00',
                     'ldr_commission' => '0.00',
                     'agent_commission' => '0.00',
@@ -711,14 +781,26 @@ class ReportController extends Controller
                 ];
             }
 
+            $seats = (int) $b->number_of_seats;
+            $seatType = \App\DTOs\OwnerVoucherPdfDto::classifyVoucherSeatType($seats, (string) ($b->seat_numbers_summary ?? ''));
             $groups[$key]['count']++;
-            $groups[$key]['seats'] += (int) $b->number_of_seats;
+            $groups[$key]['seats'] += $seats;
+            if ($seatType === 'sitting') {
+                $groups[$key]['sitting'] += $seats;
+            } else {
+                $groups[$key]['sleepers'] += $seats;
+            }
             $groups[$key]['gross_fare'] = MonetaryCalculator::add($groups[$key]['gross_fare'], $b->total_fare);
             $groups[$key]['ldr_commission'] = MonetaryCalculator::add($groups[$key]['ldr_commission'], $b->ldr_commission_amount);
             $groups[$key]['agent_commission'] = MonetaryCalculator::add($groups[$key]['agent_commission'], $b->agent_commission_amount);
             $groups[$key]['platform_commission'] = MonetaryCalculator::add($groups[$key]['platform_commission'], $b->platform_commission_amount ?? '0.00');
             $groups[$key]['other_office_share'] = MonetaryCalculator::add($groups[$key]['other_office_share'], $b->other_office_share_amount);
         }
+
+        foreach ($groups as &$g) {
+            $g['seat_label'] = \App\DTOs\OwnerVoucherPdfDto::formatSleeperSittingSummary($g['sleepers'], $g['seats'], $g['sitting']);
+        }
+        unset($g);
 
         return array_values($groups);
     }

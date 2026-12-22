@@ -250,6 +250,7 @@
 @section('content')
     <!-- Main Content Wrapper for Mobile Reordering -->
     <div class="flex flex-col">
+        {{-- Future: Find Your Destination / Bus Search Bar (uncomment when live online booking launches)
         <!-- Booking Section (order-2 on mobile, order-1 on desktop) -->
         <section id="booking" class="relative py-8 mt-6 order-2 md:order-1">
             <div class="max-w-7xl mx-auto px-4">
@@ -314,6 +315,7 @@
                 </div>
             </div>
         </section>
+        --}}
 
         <!-- Hero Content Section (order-1 on mobile, order-2 on desktop) -->
         <section class="relative py-16 overflow-hidden order-1 md:order-2">
@@ -361,10 +363,10 @@
 
                         <!-- Action Buttons -->
                         <div class="flex flex-wrap gap-4">
-                            <a href="#booking" class="group relative inline-flex items-center gap-2 bg-travel-orange text-white px-8 py-4 rounded-lg font-bold overflow-hidden">
+                            <a href="{{ route('contact') }}" class="group relative inline-flex items-center gap-2 bg-travel-orange text-white px-8 py-4 rounded-lg font-bold overflow-hidden">
                                 <span class="absolute inset-0 bg-travel-gold transform translate-x-full group-hover:translate-x-0 transition-transform duration-300"></span>
-                                <i class="fas fa-search relative z-10"></i>
-                                <span class="relative z-10">Find Bus</span>
+                                <i class="fas fa-paper-plane relative z-10"></i>
+                                <span class="relative z-10">Send Inquiry</span>
                             </a>
                             <a href="tel:+919876543210" class="inline-flex items-center gap-2 border-2 border-travel-dark text-travel-dark px-8 py-4 rounded-lg font-bold hover:bg-travel-dark hover:text-white transition-all duration-300">
                                 <i class="fas fa-phone-alt"></i>
@@ -436,6 +438,7 @@
     </div>
     <!-- End Main Content Wrapper -->
 
+    {{-- Future: Top Destinations Marquee (uncomment when route pages/online booking launch)
     <!-- Top Destinations with Marquee -->
     <section id="destinations" class="py-12 bg-gradient-to-br from-gray-50 via-white">
         <div class="text-center mb-8">
@@ -583,6 +586,7 @@
             </div>
         </div>
     </section>
+    --}}
 
     <!-- About Us Section -->
     <section class="py-16 relative"
@@ -977,7 +981,7 @@
             </div>
 
             <div class="text-center mt-8 md:mt-12">
-                <a href="#booking" class="inline-block bg-gradient-to-r from-travel-orange to-travel-gold text-white px-6 md:px-8 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-base md:text-lg hover:shadow-2xl transition-all duration-300 hover:scale-105">
+                <a href="{{ route('contact') }}" class="inline-block bg-gradient-to-r from-travel-orange to-travel-gold text-white px-6 md:px-8 py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-base md:text-lg hover:shadow-2xl transition-all duration-300 hover:scale-105">
                     Start Booking Now <i class="fas fa-arrow-right ml-2"></i>
                 </a>
             </div>
@@ -1460,7 +1464,7 @@
     </section>
 
     <!-- Newsletter Subscription Section -->
-    <section class="py-6 mb-8 bg-gradient-to-br from-travel-dark via-travel-teal to-travel-dark relative overflow-hidden">
+    <section id="newsletter" class="py-6 mb-8 bg-gradient-to-br from-travel-dark via-travel-teal to-travel-dark relative overflow-hidden">
         <!-- Animated Background Elements -->
         <div class="absolute inset-0 opacity-10">
             <div class="absolute top-5 left-5 w-40 h-40 bg-white rounded-full blur-3xl animate-pulse"></div>
@@ -1528,14 +1532,38 @@
 
                 <!-- Right Column - Form -->
                 <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20">
-                    <form class="space-y-3">
+                    @if (session('newsletter_status'))
+                        <div class="mb-4 rounded-xl bg-emerald-500/20 border border-emerald-300/50 px-3.5 py-2.5 text-xs text-white font-semibold flex items-center gap-2">
+                            <i class="fas fa-check-circle text-emerald-300"></i>
+                            <span>{{ session('newsletter_status') }}</span>
+                        </div>
+                    @endif
+
+                    @if ($errors->newsletter->any())
+                        <div class="mb-4 rounded-xl bg-rose-500/25 border border-rose-300/50 px-3.5 py-2.5 text-xs text-white space-y-0.5">
+                            @foreach ($errors->newsletter->all() as $error)
+                                <div>&bull; {{ $error }}</div>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    <form method="POST" action="{{ route('newsletter.store') }}" class="space-y-3">
+                        @csrf
+                        <div class="hidden" aria-hidden="true">
+                            <label for="newsletter_website">Website</label>
+                            <input type="text" id="newsletter_website" name="website" tabindex="-1" autocomplete="off">
+                        </div>
+
                         <div class="relative">
                             <label class="text-white text-xs font-semibold mb-1.5 block">Full Name</label>
                             <div class="relative">
                                 <i class="fas fa-user absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm"></i>
                                 <input
                                     type="text"
+                                    name="name"
+                                    value="{{ old('name') }}"
                                     placeholder="Enter your name"
+                                    maxlength="120"
                                     class="w-full pl-10 pr-3 py-2.5 rounded-lg bg-white/90 text-gray-800 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-travel-orange transition-all text-sm"
                                     required
                                 >
@@ -1548,7 +1576,10 @@
                                 <i class="fas fa-envelope absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm"></i>
                                 <input
                                     type="email"
+                                    name="email"
+                                    value="{{ old('email') }}"
                                     placeholder="your@email.com"
+                                    maxlength="150"
                                     class="w-full pl-10 pr-3 py-2.5 rounded-lg bg-white/90 text-gray-800 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-travel-orange transition-all text-sm"
                                     required
                                 >
@@ -1563,7 +1594,10 @@
                                 <i class="fas fa-phone absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm"></i>
                                 <input
                                     type="tel"
+                                    name="phone"
+                                    value="{{ old('phone') }}"
                                     placeholder="+91 xxxxx xxxxx"
+                                    maxlength="30"
                                     class="w-full pl-10 pr-3 py-2.5 rounded-lg bg-white/90 text-gray-800 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-travel-orange transition-all text-sm"
                                 >
                             </div>
@@ -1573,11 +1607,13 @@
                             <input
                                 type="checkbox"
                                 id="terms"
+                                name="terms"
+                                value="1"
                                 class="mt-0.5 w-4 h-4 text-travel-orange focus:ring-travel-orange border-gray-300 rounded"
                                 required
                             >
                             <label for="terms" class="text-white/80 text-xs">
-                                I agree to receive promotional emails and accept the <a href="#" class="text-travel-orange hover:underline">privacy policy</a>
+                                I agree to receive travel updates and promotional emails from Shri L.D. Ramawat Travels.
                             </label>
                         </div>
 

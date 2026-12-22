@@ -79,6 +79,10 @@
                                                 data-item="{{ json_encode($owner->only(['id','name','phone','alternate_phone','email','address','notes','is_active'])) }}"
                                                 @click="openEdit(JSON.parse($el.dataset.item))"
                                                 class="text-xs font-semibold text-sky-600 hover:text-ldr-navy">Edit</button>
+                                        <x-admin.confirm-dialog
+                                            :action="route('admin.bus-owners.destroy', $owner)"
+                                            title="Delete Owner {{ $owner->name }}?"
+                                            message="Owners with linked buses, bookings, vouchers, supplies, or payments cannot be deleted — mark Inactive instead to keep history." />
                                     </td>
                                 </tr>
                             @endforeach

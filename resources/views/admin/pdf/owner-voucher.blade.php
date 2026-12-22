@@ -19,7 +19,7 @@
             display: block;
         }
         .wrap {
-            padding: 0 26px 8px 26px;
+            padding: 0 26px 64px 26px;
         }
         .page-break {
             page-break-before: always;
@@ -315,6 +315,19 @@
             font-weight: 700;
             white-space: nowrap;
         }
+        .ch-pill {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 10px;
+            font-size: 7px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .ch-offline { background: #F1F5F9; color: #0F2744; border: 1px solid #CBD5E1; }
+        .ch-online { background: #EEF2FF; color: #3730A3; border: 1px solid #C7D2FE; }
+        .st-sleeper { background: #FDF6EE; color: #442E3A; border: 1px solid #D4A574; }
+        .st-sitting { background: #F0FDFA; color: #0F766E; border: 1px solid #99F6E4; }
         .status-finalized {
             background: #ecfdf5;
             color: #047857;
@@ -505,6 +518,17 @@
         table.ledger tr.last-row td {
             border-bottom: 1px solid #d5dfec;
         }
+        table.ledger-compact td {
+            padding: 4px 7px;
+            font-size: 8.6px;
+        }
+        table.ledger-compact th {
+            padding: 6px 7px;
+        }
+        table.ledger-compact tr.total td {
+            padding: 6.5px 7px;
+            font-size: 9.8px;
+        }
         table.ledger tr.last-row td.td-l {
             border-bottom-left-radius: 8px;
         }
@@ -598,17 +622,22 @@
             margin-bottom: 10px;
         }
 
-        /* Signature Row */
+        /* Signature Row — pinned cleanly to bottom of Page 1 ONLY */
+        .sig-wrap-p1 {
+            position: absolute;
+            left: 26px;
+            right: 26px;
+            bottom: 16px;
+        }
         .sig-tbl {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 14px;
         }
         .sig-cell {
             width: 44%;
             text-align: center;
             vertical-align: bottom;
-            padding-top: 18px;
+            padding-top: 26px;
         }
         .sig-line {
             border-top: 1px solid #94a3b8;
@@ -666,20 +695,25 @@
         $isFinalized = $dto->workflowStatus->value === 'finalized';
         $paymentCount = count($dto->previousPayments);
         $routeCount = count($dto->routeBreakdown);
-
-        $routeOfflineSeatsSum = 0;
-        $routeOnlineSeatsSum = 0;
-        $routeTotalSeatsSum = 0;
-        $routeOfflinePaySum = 0.0;
-        $routeOnlinePaySum = 0.0;
-        $routeTotalPaySum = 0.0;
-        foreach ($dto->routeBreakdown as $rb) {
-            $routeOfflineSeatsSum += (int) $rb['offline_seats'];
-            $routeOnlineSeatsSum += (int) $rb['online_seats'];
-            $routeTotalSeatsSum += (int) $rb['total_seats'];
-            $routeOfflinePaySum += (float) $rb['offline_payable'];
-            $routeOnlinePaySum += (float) $rb['online_payable'];
-            $routeTotalPaySum += (float) $rb['total_payable'];
+        $dailyEntryCount = count($dto->dailyRouteEntries);
+        $dailyTicketsSum = 0;
+        $dailySeatsSum = 0;
+        $dailyOfflineSeatsSum = 0;
+        $dailyOnlineSeatsSum = 0;
+        $dailyOfflinePaySum = 0.0;
+        $dailyOnlinePaySum = 0.0;
+        $dailyTotalPaySum = 0.0;
+        foreach ($dto->dailyRouteEntries as $de) {
+            $dailyTicketsSum += (int) $de['bookings_count'];
+            $dailySeatsSum += (int) $de['seats_count'];
+            if ($de['channel'] === 'online') {
+                $dailyOnlineSeatsSum += (int) $de['seats_count'];
+                $dailyOnlinePaySum += (float) $de['payable_total'];
+            } else {
+                $dailyOfflineSeatsSum += (int) $de['seats_count'];
+                $dailyOfflinePaySum += (float) $de['payable_total'];
+            }
+            $dailyTotalPaySum += (float) $de['payable_total'];
         }
     @endphp
 
@@ -825,16 +859,9 @@
                     </table>
                     <table class="status-tbl">
                         <tr>
-                            <td style="padding-bottom: 3px;">
-                                <span class="status-pill {{ $isFinalized ? 'status-finalized' : 'status-draft' }}">
-                                    &#10003; {{ ucfirst($dto->workflowStatus->value) }}
-                                </span>
-                            </td>
-                        </tr>
-                        <tr>
                             <td>
-                                <span class="status-pill status-settled">
-                                    {{ ucwords(str_replace('_', ' ', $dto->settlementStatus->value)) }}
+                                <span class="status-pill {{ $isFinalized ? 'status-finalized' : 'status-draft' }}">
+                                    @if($isFinalized)&#10003; @endif{{ ucfirst($dto->workflowStatus->value) }}
                                 </span>
                             </td>
                         </tr>
@@ -990,8 +1017,10 @@
         @else
             <div class="empty-box">No owner payout transactions or advances linked to this voucher yet.</div>
         @endif
+    </div>
 
-        <!-- Signature & Acknowledgement Block -->
+    <!-- Signature & Acknowledgement Block (Page 1 Bottom ONLY — space above reserved for future sections) -->
+    <div class="sig-wrap-p1">
         <table class="sig-tbl">
             <tr>
                 <td class="sig-cell">
@@ -1030,26 +1059,27 @@
         </table>
 
         <div class="note-strip">
-            Consolidated <strong>route-wise totals</strong> for Bus <strong>{{ $dto->busNumber }}</strong> during this voucher period.
-            All Offline and Online tickets between the same origin and destination are grouped together below.
+            Date-wise &amp; route-wise entries for Bus <strong>{{ $dto->busNumber }}</strong>.
+            Multiple bookings on the <strong>same date, route, channel (Offline / Online) and type (Sleeper / Sitting)</strong> are combined into one batch row.
         </div>
 
         <table class="kpi-grid">
             <tr>
                 <td class="kpi-card-light">
-                    <div class="kpi-label">Total Routes Covered</div>
-                    <div class="kpi-val">{{ $routeCount }} {{ $routeCount === 1 ? 'Route' : 'Routes' }}</div>
+                    <div class="kpi-label">Grouped Batches</div>
+                    <div class="kpi-val">{{ $dailyEntryCount }} {{ $dailyEntryCount === 1 ? 'Batch' : 'Batches' }}</div>
+                    <div class="kpi-sub">{{ $routeCount }} {{ $routeCount === 1 ? 'Route' : 'Routes' }} &bull; {{ $dailyTicketsSum }} {{ $dailyTicketsSum === 1 ? 'Ticket' : 'Tickets' }}</div>
                 </td>
                 <td class="kpi-gap"></td>
                 <td class="kpi-card-mid">
                     <div class="kpi-label">Sleeper / Sitting Breakdown</div>
                     <div class="kpi-val">{{ $dto->seatSummaryLabel() }}</div>
-                    <div class="kpi-sub">Offline {{ $routeOfflineSeatsSum }} &bull; Online {{ $routeOnlineSeatsSum }}</div>
+                    <div class="kpi-sub">Offline {{ $dailyOfflineSeatsSum }} &bull; Online {{ $dailyOnlineSeatsSum }}</div>
                 </td>
                 <td class="kpi-gap"></td>
                 <td class="kpi-card-hero">
                     <div class="kpi-hero-label">Total Net Owner Payable</div>
-                    <div class="kpi-hero-val">&#8377;{{ number_format($routeTotalPaySum, 2) }}</div>
+                    <div class="kpi-hero-val">&#8377;{{ number_format($dailyTotalPaySum, 2) }}</div>
                 </td>
             </tr>
         </table>
@@ -1057,53 +1087,63 @@
         <table class="sec-title-tbl">
             <tr>
                 <td class="sec-bar"></td>
-                <td class="sec-text">Route-Wise Breakdown (Offline &amp; Online)</td>
+                <td class="sec-text">Date &amp; Route-Wise Entries (Offline / Online &bull; Sleeper / Sitting)</td>
             </tr>
         </table>
 
-        @if($routeCount > 0)
-            <table class="ledger">
+        @if($dailyEntryCount > 0)
+            <table class="ledger ledger-compact">
                 <thead>
                     <tr>
                         <th class="th-first ctr" width="5%">#</th>
-                        <th width="29%">Route</th>
-                        <th class="ctr" width="9%">Offline</th>
-                        <th class="ctr" width="9%">Online</th>
-                        <th class="ctr" width="8%">Total</th>
-                        <th class="num" width="13%">Offline Pay.</th>
-                        <th class="num" width="13%">Online Pay.</th>
-                        <th class="th-last num" width="14%">Route Total</th>
+                        <th width="13%">Date</th>
+                        <th width="25%">Route</th>
+                        <th class="ctr" width="16%">Channel</th>
+                        <th class="ctr" width="11%">Type</th>
+                        <th class="ctr" width="8%">Tickets</th>
+                        <th class="ctr" width="8%">Seats</th>
+                        <th class="th-last num" width="14%">Owner Pay.</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach($dto->routeBreakdown as $idx => $row)
+                    @foreach($dto->dailyRouteEntries as $idx => $row)
+                        @php
+                            $isOnlineRow = $row['channel'] === 'online';
+                            $isAgentRow = ! empty($row['is_agent']);
+                            $isSittingRow = $row['seat_type'] === 'sitting';
+                        @endphp
                         <tr class="{{ $idx % 2 === 1 ? 'alt' : '' }}">
                             <td class="td-l ctr" style="color: #64748b; font-weight: 700;">{{ $idx + 1 }}</td>
+                            <td style="font-weight: 700; color: #334155;">{{ date('d M Y', strtotime($row['travel_date'])) }}</td>
                             <td style="font-weight: 700; color: #0F2744;">{{ $row['route_name'] }}</td>
-                            <td class="ctr">{{ $row['offline_seats'] }}</td>
-                            <td class="ctr" style="color: #3730a3; font-weight: 700;">{{ $row['online_seats'] }}</td>
-                            <td class="ctr" style="font-weight: 700; color: #0F2744;">{{ $row['total_seats'] }}</td>
-                            <td class="num">&#8377;{{ number_format((float) $row['offline_payable'], 2) }}</td>
-                            <td class="num" style="color: #3730a3;">&#8377;{{ number_format((float) $row['online_payable'], 2) }}</td>
-                            <td class="td-r num" style="font-weight: 700; color: #0F2744;">&#8377;{{ number_format((float) $row['total_payable'], 2) }}</td>
+                            <td class="ctr">
+                                <span class="ch-pill {{ $isOnlineRow ? 'ch-online' : 'ch-offline' }}" style="white-space: nowrap;">
+                                    {{ $isOnlineRow ? 'Online' : ($isAgentRow ? 'Offline (Agent)' : 'Offline') }}
+                                </span>
+                            </td>
+                            <td class="ctr">
+                                <span class="ch-pill {{ $isSittingRow ? 'st-sitting' : 'st-sleeper' }}">
+                                    {{ $isSittingRow ? 'Sitting' : 'Sleeper' }}
+                                </span>
+                            </td>
+                            <td class="ctr" style="font-weight: 700; color: #334155;">{{ $row['bookings_count'] }}</td>
+                            <td class="ctr" style="font-weight: 700; color: #0F2744;">{{ $row['seats_count'] }}</td>
+                            <td class="td-r num" style="font-weight: 700; color: {{ $isOnlineRow ? '#3730a3' : '#0F2744' }};">&#8377;{{ number_format((float) $row['payable_total'], 2) }}</td>
                         </tr>
                     @endforeach
                     <tr class="total">
-                        <td class="td-first-b" colspan="2">Grand Total ({{ $routeCount }} {{ $routeCount === 1 ? 'Route' : 'Routes' }})</td>
-                        <td class="ctr">{{ $routeOfflineSeatsSum }}</td>
-                        <td class="ctr">{{ $routeOnlineSeatsSum }}</td>
-                        <td class="ctr">{{ $routeTotalSeatsSum }}</td>
-                        <td class="num">&#8377;{{ number_format($routeOfflinePaySum, 2) }}</td>
-                        <td class="num">&#8377;{{ number_format($routeOnlinePaySum, 2) }}</td>
-                        <td class="td-last-b num">&#8377;{{ number_format($routeTotalPaySum, 2) }}</td>
+                        <td class="td-first-b" colspan="5">Grand Total ({{ $dailyEntryCount }} {{ $dailyEntryCount === 1 ? 'Batch' : 'Batches' }})</td>
+                        <td class="ctr">{{ $dailyTicketsSum }}</td>
+                        <td class="ctr">{{ $dailySeatsSum }}</td>
+                        <td class="td-last-b num">&#8377;{{ number_format($dailyTotalPaySum, 2) }}</td>
                     </tr>
                 </tbody>
             </table>
 
             <div class="reconcile-strip">
-                &#10003; Reconciled with Page 1 Summary: Offline &#8377;{{ number_format((float) $dto->offlineOwnerPayableTotal, 2) }}
-                + Online &#8377;{{ number_format((float) $dto->onlineOwnerPayableTotal, 2) }}
-                = Total Net Owner Payable &#8377;{{ number_format((float) $dto->netOwnerPayable, 2) }}
+                &#10003; Reconciled with Page 1 Summary: Offline &#8377;{{ number_format($dailyOfflinePaySum, 2) }}
+                + Online &#8377;{{ number_format($dailyOnlinePaySum, 2) }}
+                = Total Net Owner Payable &#8377;{{ number_format($dailyTotalPaySum, 2) }}
             </div>
         @else
             <div class="empty-box">No bookings recorded for this bus during the selected voucher period.</div>

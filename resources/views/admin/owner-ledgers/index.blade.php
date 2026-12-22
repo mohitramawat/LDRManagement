@@ -13,7 +13,7 @@
         <div class="rounded-2xl bg-white/95 border border-sky-100 shadow-sm p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
                 <h1 class="text-lg font-extrabold text-ldr-navy">Bus Owner Ledgers</h1>
-                <p class="text-xs text-slate-500 mt-0.5">Direct Office &amp; Agent bookings only (Other Office transactions strictly excluded). Prior unpaid finalized vouchers display separately.</p>
+                <p class="text-xs text-slate-500 mt-0.5">Direct Office, Agent &amp; Online Platform bookings only (Other Office transactions strictly excluded). Prior unpaid finalized vouchers display separately.</p>
             </div>
             <form method="GET" action="{{ route('admin.owner-ledgers.index') }}" class="flex flex-wrap items-center gap-2">
                 <input type="search" name="search" value="{{ request('search') }}" placeholder="Search owner..."
@@ -38,7 +38,7 @@
                             <tr>
                                 <th class="px-4 py-3 text-left font-semibold">Owner</th>
                                 <th class="px-4 py-3 text-right font-semibold">Gross Fare</th>
-                                <th class="px-4 py-3 text-right font-semibold">SLDR / Agent Comm.</th>
+                                <th class="px-4 py-3 text-right font-semibold">Deductions (Comm.)</th>
                                 <th class="px-4 py-3 text-right font-semibold">Net Owner</th>
                                 <th class="px-4 py-3 text-right font-semibold">Supplies</th>
                                 <th class="px-4 py-3 text-right font-semibold">Direct Receipts</th>
@@ -55,9 +55,12 @@
                                     </td>
                                     <td class="px-4 py-3 text-right whitespace-nowrap">₹{{ number_format((float)$row['gross_fare'], 2) }}</td>
                                     <td class="px-4 py-3 text-right text-slate-600 whitespace-nowrap">
-                                        ₹{{ number_format((float)$row['ldr_commission'], 2) }}
+                                        SLDR: ₹{{ number_format((float)$row['ldr_commission'], 2) }}
                                         @if((float)$row['agent_commission'] > 0)
                                             <div class="text-[10px] text-blue-600">Agent: ₹{{ number_format((float)$row['agent_commission'], 2) }}</div>
+                                        @endif
+                                        @if((float)($row['platform_commission'] ?? 0) > 0)
+                                            <div class="text-[10px] text-indigo-700 font-semibold">Platform: ₹{{ number_format((float)$row['platform_commission'], 2) }}</div>
                                         @endif
                                     </td>
                                     <td class="px-4 py-3 text-right font-semibold whitespace-nowrap">₹{{ number_format((float)$row['net_owner_payable'], 2) }}</td>

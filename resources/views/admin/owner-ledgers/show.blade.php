@@ -42,7 +42,7 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <x-admin.stat-card label="Net Owner Payable (Before Supplies)" :value="'₹'.number_format((float)$ledger['net_owner_payable'], 2)"
-                               :subtext="'Gross ₹'.number_format((float)$ledger['gross_fare'], 2).' • SLDR ₹'.number_format((float)$ledger['ldr_commission'], 2).' • Agent ₹'.number_format((float)$ledger['agent_commission'], 2)" tone="blue" icon-name="account_balance_wallet" />
+                               :subtext="'Gross ₹'.number_format((float)$ledger['gross_fare'], 2).' • SLDR ₹'.number_format((float)$ledger['ldr_commission'], 2).((float)$ledger['agent_commission'] > 0 ? ' • Agent ₹'.number_format((float)$ledger['agent_commission'], 2) : '').((float)($ledger['platform_commission'] ?? 0) > 0 ? ' • Platform ₹'.number_format((float)$ledger['platform_commission'], 2) : '')" tone="blue" icon-name="account_balance_wallet" />
             <x-admin.stat-card label="Actual Supplies Deducted" :value="'₹'.number_format((float)$ledger['actual_supplies_deductions'], 2)"
                                :subtext="'Bedsheet ₹'.number_format((float)$ledger['bedsheet_deductions'], 2).' • Water ₹'.number_format((float)$ledger['water_bottle_deductions'], 2)" tone="rose" icon-name="inventory_2" />
             <x-admin.stat-card label="Remaining Owner Payable" :value="'₹'.number_format((float)$ledger['remaining_payable'], 2)"

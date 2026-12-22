@@ -106,6 +106,10 @@
                                                 class="text-xs font-semibold text-sky-600 hover:text-ldr-navy">
                                             Edit
                                         </button>
+                                        <x-admin.confirm-dialog
+                                            :action="route('admin.buses.destroy', $bus)"
+                                            title="Delete Bus {{ $bus->bus_number }}?"
+                                            message="Buses with linked bookings, vouchers, supplies, or payments cannot be deleted — mark Inactive instead to keep history." />
                                     </td>
                                 </tr>
                             @endforeach

@@ -72,8 +72,8 @@
 
     <!-- Hero Banner with Custom Rajasthan Coach Artwork -->
     <section class="relative overflow-hidden rounded-[28px] bg-[#FBF7F2] border border-[#D4A574]/40 shadow-lg shadow-[#442E3A]/5 p-6 sm:p-8">
-        @if(file_exists(public_path('assets/images/dashboard-hero-preview.jpg')))
-            <img src="{{ asset('assets/images/dashboard-hero-preview.jpg') }}"
+        @if(file_exists(public_path('assets/images/dashboard-hero-preview.png')))
+            <img src="{{ asset('assets/images/dashboard-hero-preview.png') }}?v={{ filemtime(public_path('assets/images/dashboard-hero-preview.png')) }}"
                  alt=""
                  aria-hidden="true"
                  class="hidden md:block hero-art-mask absolute inset-y-0 right-0 h-full w-[72%] lg:w-[66%] object-cover object-right pointer-events-none select-none opacity-95">

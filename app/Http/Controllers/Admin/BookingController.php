@@ -38,6 +38,12 @@ class BookingController extends Controller
             ->latest('travel_date')
             ->latest('id');
 
+        $channel = (string) $request->input('channel', '');
+        if ($channel === 'online') {
+            $query->where('booking_type', BookingType::OnlinePlatform->value);
+        } elseif ($channel === 'offline') {
+            $query->where('booking_type', '!=', BookingType::OnlinePlatform->value);
+        }
         if ($request->filled('booking_type')) {
             $query->where('booking_type', (string) $request->input('booking_type'));
         }
@@ -65,10 +71,19 @@ class BookingController extends Controller
             return response()->json(['bookings' => $bookings]);
         }
 
+        $onlineCount = Booking::query()->where('booking_type', BookingType::OnlinePlatform->value)->count();
+        $totalCount = Booking::query()->count();
+
         return view('admin.bookings.index', [
             'bookings' => $bookings,
             'buses' => Bus::query()->orderBy('bus_number')->get(['id', 'bus_number']),
             'bookingTypes' => BookingType::cases(),
+            'channel' => in_array($channel, ['offline', 'online'], true) ? $channel : '',
+            'channelCounts' => [
+                'all' => $totalCount,
+                'online' => $onlineCount,
+                'offline' => max(0, $totalCount - $onlineCount),
+            ],
         ]);
     }
 

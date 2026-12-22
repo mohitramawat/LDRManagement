@@ -18,12 +18,20 @@ use App\Http\Controllers\Admin\OwnerVoucherController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RouteController;
 use App\Http\Controllers\Admin\TravelAgentController;
+use App\Http\Controllers\Admin\WebsiteDataController;
+use App\Http\Controllers\PublicWebsiteController;
 use Illuminate\Support\Facades\Route;
 
 // Public Website Routes (Preserved L.D. Ramawat Travels Website)
 Route::view('/', 'public.home')->name('home');
 Route::view('/about', 'public.about')->name('about');
 Route::view('/contact', 'public.contact')->name('contact');
+Route::post('/contact', [PublicWebsiteController::class, 'storeInquiry'])
+    ->middleware('throttle:5,1')
+    ->name('contact.store');
+Route::post('/newsletter', [PublicWebsiteController::class, 'storeNewsletter'])
+    ->middleware('throttle:5,1')
+    ->name('newsletter.store');
 
 // Private Management Portal Redirect
 Route::middleware(['auth'])->group(function () {
@@ -43,11 +51,13 @@ Route::prefix('admin')
         Route::post('/bus-owners', [BusOwnerController::class, 'store'])->name('bus-owners.store');
         Route::get('/bus-owners/{busOwner}', [BusOwnerController::class, 'show'])->name('bus-owners.show');
         Route::patch('/bus-owners/{busOwner}', [BusOwnerController::class, 'update'])->name('bus-owners.update');
+        Route::delete('/bus-owners/{busOwner}', [BusOwnerController::class, 'destroy'])->name('bus-owners.destroy');
 
         Route::get('/buses', [BusController::class, 'index'])->name('buses.index');
         Route::post('/buses', [BusController::class, 'store'])->name('buses.store');
         Route::get('/buses/{bus}', [BusController::class, 'show'])->name('buses.show');
         Route::patch('/buses/{bus}', [BusController::class, 'update'])->name('buses.update');
+        Route::delete('/buses/{bus}', [BusController::class, 'destroy'])->name('buses.destroy');
 
         Route::get('/cities', [CityController::class, 'index'])->name('cities.index');
         Route::post('/cities', [CityController::class, 'store'])->name('cities.store');
@@ -137,4 +147,12 @@ Route::prefix('admin')
         Route::get('/reports/other-office-settlements', [ReportController::class, 'otherOfficeSettlements'])->name('reports.other-office-settlements');
         Route::get('/reports/supplies', [ReportController::class, 'supplies'])->name('reports.supplies');
         Route::get('/reports/expenses-net-income', [ReportController::class, 'expensesAndNetIncome'])->name('reports.expenses-net-income');
+
+        // Public Website Data (Inquiries & Newsletter Subscribers)
+        Route::get('/website-data', [WebsiteDataController::class, 'index'])->name('website-data.index');
+        Route::patch('/website-data/inquiries/{inquiry}', [WebsiteDataController::class, 'updateInquiry'])->name('website-data.inquiries.update');
+        Route::delete('/website-data/inquiries/{inquiry}', [WebsiteDataController::class, 'destroyInquiry'])->name('website-data.inquiries.destroy');
+        Route::patch('/website-data/subscribers/{subscriber}/toggle', [WebsiteDataController::class, 'toggleSubscriber'])->name('website-data.subscribers.toggle');
+        Route::delete('/website-data/subscribers/{subscriber}', [WebsiteDataController::class, 'destroySubscriber'])->name('website-data.subscribers.destroy');
+        Route::get('/website-data/subscribers/export', [WebsiteDataController::class, 'exportSubscribersCsv'])->name('website-data.subscribers.export');
     });

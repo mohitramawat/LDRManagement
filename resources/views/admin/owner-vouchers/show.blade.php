@@ -138,35 +138,47 @@
         </div>
 
         <!-- Route-Wise Summary (Matches PDF Page 2+) -->
-        @if(!empty($pdfPreviewDto->routeBreakdown))
+        @if(!empty($pdfPreviewDto->dailyRouteEntries))
             <div class="rounded-2xl bg-white/95 border border-sky-100 shadow-sm overflow-hidden">
                 <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                     <h2 class="text-sm font-bold text-ldr-navy">Route-Wise Summary (PDF Page 2+)</h2>
-                    <span class="text-xs text-slate-500">Grouped Offline &amp; Online totals by route</span>
+                    <span class="text-xs text-slate-500">Grouped by Date &bull; Route &bull; Channel (Offline/Online) &bull; Type (Sleeper/Sitting)</span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="min-w-full text-xs sm:text-sm">
                         <thead class="bg-slate-50 text-slate-500 uppercase text-[11px]">
                             <tr>
+                                <th class="px-4 py-2.5 text-left font-semibold">Date</th>
                                 <th class="px-4 py-2.5 text-left font-semibold">Route</th>
-                                <th class="px-4 py-2.5 text-center font-semibold">Offline Seats</th>
-                                <th class="px-4 py-2.5 text-center font-semibold">Online Seats</th>
-                                <th class="px-4 py-2.5 text-center font-semibold">Total Seats</th>
-                                <th class="px-4 py-2.5 text-right font-semibold">Offline Payable</th>
-                                <th class="px-4 py-2.5 text-right font-semibold">Online Payable</th>
-                                <th class="px-4 py-2.5 text-right font-semibold">Route Total</th>
+                                <th class="px-4 py-2.5 text-center font-semibold">Channel</th>
+                                <th class="px-4 py-2.5 text-center font-semibold">Type</th>
+                                <th class="px-4 py-2.5 text-center font-semibold">Tickets</th>
+                                <th class="px-4 py-2.5 text-center font-semibold">Seats</th>
+                                <th class="px-4 py-2.5 text-right font-semibold">Owner Payable</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
-                            @foreach($pdfPreviewDto->routeBreakdown as $rb)
-                                <tr class="hover:bg-sky-50/40">
-                                    <td class="px-4 py-2.5 font-bold text-ldr-navy">{{ $rb['route_name'] }}</td>
-                                    <td class="px-4 py-2.5 text-center">{{ $rb['offline_seats'] }}</td>
-                                    <td class="px-4 py-2.5 text-center font-semibold text-indigo-700">{{ $rb['online_seats'] }}</td>
-                                    <td class="px-4 py-2.5 text-center font-bold">{{ $rb['total_seats'] }}</td>
-                                    <td class="px-4 py-2.5 text-right">₹{{ number_format((float)$rb['offline_payable'], 2) }}</td>
-                                    <td class="px-4 py-2.5 text-right text-indigo-700">₹{{ number_format((float)$rb['online_payable'], 2) }}</td>
-                                    <td class="px-4 py-2.5 text-right font-bold text-ldr-navy">₹{{ number_format((float)$rb['total_payable'], 2) }}</td>
+                            @foreach($pdfPreviewDto->dailyRouteEntries as $row)
+                                @php
+                                    $isOnlineRow = $row['channel'] === 'online';
+                                    $isSittingRow = $row['seat_type'] === 'sitting';
+                                @endphp
+                                <tr class="hover:bg-[#FDF6EE]/70">
+                                    <td class="px-4 py-2.5 whitespace-nowrap font-medium text-slate-700">{{ \Carbon\Carbon::parse($row['travel_date'])->format('d M Y') }}</td>
+                                    <td class="px-4 py-2.5 font-bold text-ldr-navy">{{ $row['route_name'] }}</td>
+                                    <td class="px-4 py-2.5 text-center">
+                                        <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $isOnlineRow ? 'bg-indigo-100 text-indigo-800 border border-indigo-200' : 'bg-slate-100 text-[#0F2744] border border-slate-300' }}">
+                                            {{ $isOnlineRow ? 'Online' : 'Offline' }}
+                                        </span>
+                                    </td>
+                                    <td class="px-4 py-2.5 text-center">
+                                        <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $isSittingRow ? 'bg-teal-50 text-teal-800 border border-teal-200' : 'bg-[#FDF6EE] text-[#442E3A] border border-[#D4A574]/70' }}">
+                                            {{ $isSittingRow ? 'Sitting' : 'Sleeper' }}
+                                        </span>
+                                    </td>
+                                    <td class="px-4 py-2.5 text-center font-semibold text-slate-700">{{ $row['bookings_count'] }}</td>
+                                    <td class="px-4 py-2.5 text-center font-bold text-ldr-navy">{{ $row['seats_count'] }}</td>
+                                    <td class="px-4 py-2.5 text-right font-bold {{ $isOnlineRow ? 'text-indigo-700' : 'text-ldr-navy' }}">₹{{ number_format((float)$row['payable_total'], 2) }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -199,9 +211,9 @@
                             @foreach($voucher->voucherBookings as $vb)
                                 @php
                                     $vbSummary = (string) ($vb->booking?->seat_numbers_summary ?? '');
-                                    $vbIsSitting = preg_match('/^\d+\s+Sitting\b/i', $vbSummary) === 1;
                                     $vbCount = (int) $vb->number_of_seats_snapshot;
-                                    $vbSeatLabel = $vbIsSitting
+                                    $vbVoucherType = \App\DTOs\OwnerVoucherPdfDto::classifyVoucherSeatType($vbCount, $vbSummary);
+                                    $vbSeatLabel = $vbVoucherType === 'sitting'
                                         ? ($vbCount . ' sitting')
                                         : ($vbCount . ' ' . ($vbCount === 1 ? 'sleeper' : 'sleepers'));
                                 @endphp
@@ -220,7 +232,7 @@
                                             <div class="text-[11px] text-slate-500">{{ $vb->booking->customer_name }}</div>
                                         @endif
                                     </td>
-                                    <td class="px-4 py-3 text-center font-bold whitespace-nowrap">{{ $vbSeatLabel }}</td>
+                                    <td class="px-4 py-3 text-center font-bold text-ldr-navy whitespace-nowrap">{{ $vbSeatLabel }}</td>
                                     <td class="px-4 py-3 text-right">₹{{ number_format((float)$vb->gross_fare_snapshot, 2) }}</td>
                                     <td class="px-4 py-3 text-right text-slate-600 whitespace-nowrap">
                                         ₹{{ number_format((float)$vb->ldr_commission_snapshot, 2) }}

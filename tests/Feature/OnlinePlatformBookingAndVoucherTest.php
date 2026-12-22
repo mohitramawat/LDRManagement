@@ -283,6 +283,14 @@ class OnlinePlatformBookingAndVoucherTest extends TestCase
         $this->assertSame(2, $routes[1]['total_seats']);
         $this->assertSame('720.00', $routes[1]['total_payable']);
 
+        $dailyEntries = $jsonResponse->json('voucher_pdf.daily_route_entries');
+        $this->assertCount(3, $dailyEntries);
+        $this->assertSame('offline', $dailyEntries[0]['channel']);
+        $this->assertSame('sleeper', $dailyEntries[0]['seat_type']);
+        $this->assertSame('online', $dailyEntries[1]['channel']);
+        $this->assertSame('sleeper', $dailyEntries[1]['seat_type']);
+        $this->assertSame('PHALODI – CHIRAI', $dailyEntries[2]['route_name']);
+
         // Binary PDF download succeeds and produces 2 pages (Page 1 summary + Page 2 route breakdown)
         $pdfRes = $this->actingAs($this->admin)->get(route('admin.owner-vouchers.pdf', $voucher));
         $pdfRes->assertOk();

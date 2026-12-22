@@ -642,7 +642,8 @@ class Task08ReportsPdfAndEndToEndTest extends TestCase
                 'period_type' => OwnerVoucherPeriod::Last7Days->value,
             ])
             ->assertOk()
-            ->assertJsonPath('preview.sleeper_seats_count', 2)
+            ->assertJsonPath('preview.sleeper_seats_count', 4)
+            ->assertJsonPath('preview.sitting_seats_count', 0)
             ->assertJsonPath('preview.total_seats_count', 4);
 
         $voucher = app(OwnerVoucherService::class)->createDraft([
@@ -656,7 +657,8 @@ class Task08ReportsPdfAndEndToEndTest extends TestCase
             ->get("/admin/owner-vouchers/{$voucher->id}")
             ->assertOk()
             ->assertSee('Sleeper / Sitting')
-            ->assertSee('2 sleepers, 2 sitting')
+            ->assertSee('4 sleepers')
+            ->assertDontSee('4 sitting')
             ->assertSee($bus->bus_number)
             ->assertDontSee('Trips / Seats')
             ->assertDontSee('PHALODI - JAIPUR');

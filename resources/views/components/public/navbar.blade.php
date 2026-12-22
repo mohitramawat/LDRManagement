@@ -18,8 +18,10 @@
             <div class="hidden md:flex items-center space-x-8">
                 <a href="{{ route('home') }}"
                     class="nav-link {{ request()->routeIs('home') ? 'text-travel-dark font-semibold' : 'text-gray-700' }} hover:text-travel-blue transition">Home</a>
+                {{-- Future: restore when Top Destinations / Tour Packages section is enabled
                 <a href="{{ route('home') }}#destinations"
                     class="nav-link text-gray-700 hover:text-travel-blue transition">Tour Packages</a>
+                --}}
                 <a href="{{ route('about') }}"
                     class="nav-link {{ request()->routeIs('about') ? 'text-travel-blue font-semibold' : 'text-gray-700' }} hover:text-travel-blue transition">About Us</a>
                 <a href="{{ route('contact') }}"
@@ -37,7 +39,7 @@
                         <span>Login</span>
                     </a>
                 @endauth
-                <a href="{{ route('home') }}#booking"
+                <a href="{{ route('contact') }}"
                     class="btn-book bg-travel-orange text-white px-6 py-2 rounded-full hover:bg-orange-600 transition font-semibold">
                     Book Now
                 </a>
@@ -55,7 +57,7 @@
         <div class="px-4 py-6 space-y-4">
             <a href="{{ route('home') }}"
                 class="block {{ request()->routeIs('home') ? 'text-travel-dark font-semibold' : 'text-gray-700 hover:text-travel-blue' }}">Home</a>
-            <a href="{{ route('home') }}#destinations" class="block text-gray-700 hover:text-travel-blue">Tour Packages</a>
+            {{-- Future: <a href="{{ route('home') }}#destinations" class="block text-gray-700 hover:text-travel-blue">Tour Packages</a> --}}
             <a href="{{ route('about') }}"
                 class="block {{ request()->routeIs('about') ? 'text-travel-blue font-semibold' : 'text-gray-700 hover:text-travel-blue' }}">About Us</a>
             <a href="{{ route('contact') }}"
@@ -69,7 +71,7 @@
                     <i class="fas fa-user-lock mr-1.5"></i>Staff Login
                 </a>
             @endauth
-            <a href="{{ route('home') }}#booking"
+            <a href="{{ route('contact') }}"
                 class="block bg-travel-orange text-white px-6 py-2 rounded-full text-center font-semibold">Book Now</a>
         </div>
     </div>

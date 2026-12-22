@@ -95,16 +95,40 @@
                         <p class="text-gray-600 text-sm mt-1">Fill out your details below and our travel desk will respond promptly.</p>
                     </div>
 
-                    <form class="space-y-5">
+                    @if (session('contact_status'))
+                        <div class="mb-6 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3.5 text-sm text-emerald-800 flex items-center gap-2.5 font-medium">
+                            <i class="fas fa-check-circle text-emerald-600"></i>
+                            <span>{{ session('contact_status') }}</span>
+                        </div>
+                    @endif
+
+                    @if ($errors->contact->any())
+                        <div class="mb-6 rounded-xl bg-rose-50 border border-rose-200 px-4 py-3.5 text-sm text-rose-800">
+                            <div class="font-bold mb-1">Please check the form details:</div>
+                            <ul class="list-disc list-inside space-y-0.5">
+                                @foreach ($errors->contact->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
+                    <form method="POST" action="{{ route('contact.store') }}" class="space-y-5">
+                        @csrf
+                        <div class="hidden" aria-hidden="true">
+                            <label for="contact_website">Website</label>
+                            <input type="text" id="contact_website" name="website" tabindex="-1" autocomplete="off">
+                        </div>
+
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                             <div>
                                 <label for="contact_name" class="block text-sm font-semibold text-travel-dark mb-1.5">Full Name</label>
-                                <input type="text" id="contact_name" name="name" placeholder="Enter your full name" required
+                                <input type="text" id="contact_name" name="name" value="{{ old('name') }}" placeholder="Enter your full name" required maxlength="120"
                                     class="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-travel-dark focus:ring-1 focus:ring-travel-dark">
                             </div>
                             <div>
                                 <label for="contact_phone" class="block text-sm font-semibold text-travel-dark mb-1.5">Phone Number</label>
-                                <input type="tel" id="contact_phone" name="phone" placeholder="+91 xxxxx xxxxx" required
+                                <input type="tel" id="contact_phone" name="phone" value="{{ old('phone') }}" placeholder="+91 xxxxx xxxxx" required maxlength="30"
                                     class="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-travel-dark focus:ring-1 focus:ring-travel-dark">
                             </div>
                         </div>
@@ -112,20 +136,20 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                             <div>
                                 <label for="contact_email" class="block text-sm font-semibold text-travel-dark mb-1.5">Email Address</label>
-                                <input type="email" id="contact_email" name="email" placeholder="your@email.com" required
+                                <input type="email" id="contact_email" name="email" value="{{ old('email') }}" placeholder="your@email.com" required maxlength="150"
                                     class="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-travel-dark focus:ring-1 focus:ring-travel-dark">
                             </div>
                             <div>
                                 <label for="contact_route" class="block text-sm font-semibold text-travel-dark mb-1.5">Route / Subject</label>
-                                <input type="text" id="contact_route" name="subject" placeholder="e.g. Surat to Jaipur"
+                                <input type="text" id="contact_route" name="subject" value="{{ old('subject', request('subject')) }}" placeholder="e.g. Surat to Jaipur" maxlength="150"
                                     class="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-travel-dark focus:ring-1 focus:ring-travel-dark">
                             </div>
                         </div>
 
                         <div>
                             <label for="contact_message" class="block text-sm font-semibold text-travel-dark mb-1.5">Message</label>
-                            <textarea id="contact_message" name="message" rows="5" placeholder="Tell us about your travel dates, route, or inquiry..." required
-                                class="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-travel-dark focus:ring-1 focus:ring-travel-dark"></textarea>
+                            <textarea id="contact_message" name="message" rows="5" placeholder="Tell us about your travel dates, route, or inquiry..." required maxlength="3000"
+                                class="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-travel-dark focus:ring-1 focus:ring-travel-dark">{{ old('message') }}</textarea>
                         </div>
 
                         <button type="submit"

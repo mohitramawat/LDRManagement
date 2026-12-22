@@ -8,10 +8,12 @@ use App\Http\Requests\Admin\UpdateBusRequest;
 use App\Models\Bus;
 use App\Models\BusOwner;
 use App\Models\Route as TravelRoute;
+use DomainException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class BusController extends Controller
 {
@@ -45,7 +47,7 @@ class BusController extends Controller
         return view('admin.buses.index', [
             'buses' => $buses,
             'owners' => BusOwner::query()->orderBy('name')->get(['id', 'name', 'is_active']),
-            'routes' => TravelRoute::query()->where('is_active', true)->orderBy('route_name')->get(['id', 'route_name']),
+            'routes' => TravelRoute::query()->where('is_master_route', true)->where('is_active', true)->orderBy('route_name')->get(['id', 'route_name']),
         ]);
     }
 
@@ -74,7 +76,7 @@ class BusController extends Controller
         return view('admin.buses.show', [
             'bus' => $bus,
             'owners' => BusOwner::query()->orderBy('name')->get(['id', 'name', 'is_active']),
-            'routes' => TravelRoute::query()->where('is_active', true)->orderBy('route_name')->get(['id', 'route_name']),
+            'routes' => TravelRoute::query()->where('is_master_route', true)->where('is_active', true)->orderBy('route_name')->get(['id', 'route_name']),
         ]);
     }
 
@@ -85,5 +87,46 @@ class BusController extends Controller
         $bus->update($request->validated());
 
         return $this->actionResponse($request, ['bus' => $bus->fresh()->load(['owner', 'currentRoute'])], 'Bus updated.');
+    }
+
+    public function destroy(Request $request, Bus $bus): JsonResponse|RedirectResponse
+    {
+        $this->authorize('delete', $bus);
+
+        $busNumber = $bus->bus_number;
+
+        $this->runService(function () use ($bus, $busNumber): void {
+            $blockers = [];
+
+            $bookingsCount = DB::table('bookings')->where('bus_id', $bus->id)->count();
+            if ($bookingsCount > 0) {
+                $blockers[] = "{$bookingsCount} booking(s)";
+            }
+
+            $vouchersCount = DB::table('owner_vouchers')->where('bus_id', $bus->id)->count();
+            if ($vouchersCount > 0) {
+                $blockers[] = "{$vouchersCount} voucher(s)";
+            }
+
+            $suppliesCount = DB::table('daily_bus_supplies')->where('bus_id', $bus->id)->count();
+            if ($suppliesCount > 0) {
+                $blockers[] = "{$suppliesCount} daily supply entry(ies)";
+            }
+
+            $paymentsCount = DB::table('owner_payments')->where('bus_id', $bus->id)->count();
+            if ($paymentsCount > 0) {
+                $blockers[] = "{$paymentsCount} owner payment(s)";
+            }
+
+            if ($blockers !== []) {
+                throw new DomainException(
+                    "Cannot delete Bus {$busNumber} because it is linked to ".implode(', ', $blockers).'. Mark the bus Inactive instead to preserve history.'
+                );
+            }
+
+            $bus->delete();
+        });
+
+        return $this->actionResponse($request, ['deleted_bus_id' => $bus->id], "Bus {$busNumber} deleted.", 200, route('admin.buses.index'));
     }
 }

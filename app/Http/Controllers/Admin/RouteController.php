@@ -20,7 +20,7 @@ class RouteController extends Controller
     {
         $this->authorize('viewAny', Route::class);
 
-        $query = Route::query()->with(['buses.owner'])->orderBy('route_name');
+        $query = Route::query()->where('is_master_route', true)->with(['buses.owner'])->orderBy('route_name');
 
         if ($request->filled('is_active')) {
             $query->where('is_active', $request->boolean('is_active'));
@@ -60,12 +60,30 @@ class RouteController extends Controller
             : "{$originCity} - {$destinationCity}";
 
         $route = DB::transaction(function () use ($request, $validated, $originCity, $destinationCity, $routeName): Route {
-            $route = Route::create([
-                'origin_city' => $originCity,
-                'destination_city' => $destinationCity,
-                'route_name' => $routeName,
-                'is_active' => $request->boolean('is_active', true),
-            ]);
+            // If a hidden booking journey pair already exists for this city pair, promote it to an Admin master route.
+            $existingHidden = Route::query()
+                ->whereRaw('LOWER(TRIM(origin_city)) = ?', [mb_strtolower($originCity)])
+                ->whereRaw('LOWER(TRIM(destination_city)) = ?', [mb_strtolower($destinationCity)])
+                ->first();
+
+            if ($existingHidden !== null) {
+                $existingHidden->update([
+                    'origin_city' => $originCity,
+                    'destination_city' => $destinationCity,
+                    'route_name' => $routeName,
+                    'is_active' => $request->boolean('is_active', true),
+                    'is_master_route' => true,
+                ]);
+                $route = $existingHidden;
+            } else {
+                $route = Route::create([
+                    'origin_city' => $originCity,
+                    'destination_city' => $destinationCity,
+                    'route_name' => $routeName,
+                    'is_active' => $request->boolean('is_active', true),
+                    'is_master_route' => true,
+                ]);
+            }
 
             $busIds = array_map('intval', $validated['bus_ids'] ?? []);
             if ($busIds !== []) {
@@ -115,6 +133,7 @@ class RouteController extends Controller
                     ->update(['current_route_id' => null]);
 
                 if ($busIds !== []) {
+                    $route->update(['is_master_route' => true]);
                     Bus::whereIn('id', $busIds)->update(['current_route_id' => $route->id]);
                 }
             }

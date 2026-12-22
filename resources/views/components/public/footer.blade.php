@@ -24,23 +24,8 @@
                         <p class="text-xs text-travel-orange font-semibold">TRAVELS</p>
                     </div>
                 </div>
-                <p class="text-gray-300 text-sm mb-6 leading-relaxed">Your trusted travel partner since 1962. Connecting destinations with comfort and reliability.</p>
-
-                <!-- Social Links -->
-                <div class="flex gap-3">
-                    <a href="#" aria-label="Facebook" class="w-10 h-10 bg-gradient-to-br from-white/10 to-white/5 hover:from-travel-orange hover:to-travel-gold rounded-lg flex items-center justify-center transition-all duration-300 hover:scale-110 border border-white/10">
-                        <i class="fab fa-facebook text-lg text-white"></i>
-                    </a>
-                    <a href="#" aria-label="Instagram" class="w-10 h-10 bg-gradient-to-br from-white/10 to-white/5 hover:from-travel-orange hover:to-travel-gold rounded-lg flex items-center justify-center transition-all duration-300 hover:scale-110 border border-white/10">
-                        <i class="fab fa-instagram text-lg text-white"></i>
-                    </a>
-                    <a href="#" aria-label="Twitter" class="w-10 h-10 bg-gradient-to-br from-white/10 to-white/5 hover:from-travel-orange hover:to-travel-gold rounded-lg flex items-center justify-center transition-all duration-300 hover:scale-110 border border-white/10">
-                        <i class="fab fa-twitter text-lg text-white"></i>
-                    </a>
-                    <a href="#" aria-label="LinkedIn" class="w-10 h-10 bg-gradient-to-br from-white/10 to-white/5 hover:from-travel-orange hover:to-travel-gold rounded-lg flex items-center justify-center transition-all duration-300 hover:scale-110 border border-white/10">
-                        <i class="fab fa-linkedin text-lg text-white"></i>
-                    </a>
-                </div>
+                <p class="text-gray-300 text-sm mb-2 leading-relaxed">Your trusted travel partner since 1962. Connecting destinations with comfort and reliability.</p>
+                {{-- Future: add verified Facebook, Instagram, Twitter & LinkedIn links here --}}
             </div>
 
             <!-- Quick Links -->
@@ -56,12 +41,14 @@
                             <span>Home</span>
                         </a>
                     </li>
+                    {{-- Future: restore when Tour Packages / Top Destinations section is enabled
                     <li>
                         <a href="{{ route('home') }}#destinations" class="text-gray-300 hover:text-travel-orange transition-colors duration-300 flex items-center gap-2 group">
                             <i class="fas fa-chevron-right text-xs text-travel-orange group-hover:translate-x-1 transition-transform"></i>
                             <span>Tour Packages</span>
                         </a>
                     </li>
+                    --}}
                     <li>
                         <a href="{{ route('about') }}" class="text-gray-300 hover:text-travel-orange transition-colors duration-300 flex items-center gap-2 group">
                             <i class="fas fa-chevron-right text-xs text-travel-orange group-hover:translate-x-1 transition-transform"></i>
@@ -91,25 +78,25 @@
                 </h4>
                 <ul class="space-y-3">
                     <li>
-                        <a href="{{ route('home') }}#destinations" class="text-gray-300 hover:text-travel-orange transition-colors duration-300 flex items-center gap-2 group">
+                        <a href="{{ route('contact', ['subject' => 'Surat to Jaipur']) }}" class="text-gray-300 hover:text-travel-orange transition-colors duration-300 flex items-center gap-2 group">
                             <i class="fas fa-route text-xs text-travel-orange"></i>
                             <span>Surat ⇄ Jaipur</span>
                         </a>
                     </li>
                     <li>
-                        <a href="{{ route('home') }}#destinations" class="text-gray-300 hover:text-travel-orange transition-colors duration-300 flex items-center gap-2 group">
+                        <a href="{{ route('contact', ['subject' => 'Barmer to Bangalore']) }}" class="text-gray-300 hover:text-travel-orange transition-colors duration-300 flex items-center gap-2 group">
                             <i class="fas fa-route text-xs text-travel-orange"></i>
                             <span>Barmer ⇄ Bangalore</span>
                         </a>
                     </li>
                     <li>
-                        <a href="{{ route('home') }}#destinations" class="text-gray-300 hover:text-travel-orange transition-colors duration-300 flex items-center gap-2 group">
+                        <a href="{{ route('contact', ['subject' => 'Bangalore to Surat']) }}" class="text-gray-300 hover:text-travel-orange transition-colors duration-300 flex items-center gap-2 group">
                             <i class="fas fa-route text-xs text-travel-orange"></i>
                             <span>Bangalore ⇄ Surat</span>
                         </a>
                     </li>
                     <li>
-                        <a href="{{ route('home') }}#destinations" class="text-gray-300 hover:text-travel-orange transition-colors duration-300 flex items-center gap-2 group">
+                        <a href="{{ route('contact', ['subject' => 'Biaora to Jaipur']) }}" class="text-gray-300 hover:text-travel-orange transition-colors duration-300 flex items-center gap-2 group">
                             <i class="fas fa-route text-xs text-travel-orange"></i>
                             <span>Biaora ⇄ Jaipur</span>
                         </a>
@@ -156,13 +143,7 @@
                 <p class="text-gray-300 text-sm">
                     &copy; {{ date('Y') }} <span class="text-white font-bold">Shri L.D. Ramawat Travels</span>. All rights reserved.
                 </p>
-                <div class="flex items-center gap-6 text-sm">
-                    <a href="#" class="text-gray-300 hover:text-travel-orange transition-colors">Privacy Policy</a>
-                    <span class="text-gray-600">•</span>
-                    <a href="#" class="text-gray-300 hover:text-travel-orange transition-colors">Terms of Service</a>
-                    <span class="text-gray-600">•</span>
-                    <a href="#" class="text-gray-300 hover:text-travel-orange transition-colors">Refund Policy</a>
-                </div>
+                {{-- Future: restore Privacy Policy, Terms of Service & Refund Policy once pages are created --}}
             </div>
         </div>
     </div>

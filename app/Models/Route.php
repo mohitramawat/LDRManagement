@@ -15,12 +15,14 @@ class Route extends Model
         'origin_city',
         'destination_city',
         'is_active',
+        'is_master_route',
     ];
 
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'is_master_route' => 'boolean',
         ];
     }
 

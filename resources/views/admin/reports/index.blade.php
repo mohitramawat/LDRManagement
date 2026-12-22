@@ -106,6 +106,41 @@
                 <x-admin.stat-card label="Net Office Income" :value="'₹'.number_format((float)$summary['net_office_income'], 2)" :subtext="'SLDR ₹'.number_format((float)$summary['ldr_commission_income'], 0).' − Exp ₹'.number_format((float)$summary['office_expenses'], 0)" tone="amber" icon-name="currency_rupee" />
             </div>
 
+            <!-- Offline vs Online Side-by-Side Comparison -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="rounded-2xl bg-white/95 border border-[#D4A574]/35 shadow-sm p-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#442E3A]">
+                            <span class="w-2.5 h-2.5 rounded-full bg-[#442E3A]"></span>
+                            Offline Summary ({{ $offlineVsOnline['offline']['count'] }} Bookings)
+                        </span>
+                        <a href="{{ route('admin.reports.index', array_merge(request()->except('page'), ['tab' => 'bookings', 'channel' => 'offline'])) }}" class="text-[11px] font-bold text-[#B6844E] hover:text-[#442E3A]">View List &rarr;</a>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs pt-1">
+                        <div class="rounded-xl bg-[#FBF8F5] p-2"><div class="text-[10px] text-slate-500">Gross</div><div class="font-extrabold text-[#442E3A]">₹{{ number_format((float)$offlineVsOnline['offline']['gross_fare'], 2) }}</div></div>
+                        <div class="rounded-xl bg-emerald-50/70 p-2"><div class="text-[10px] text-emerald-700">SLDR Comm.</div><div class="font-extrabold text-emerald-800">₹{{ number_format((float)$offlineVsOnline['offline']['ldr_commission'], 2) }}</div></div>
+                        <div class="rounded-xl bg-blue-50/70 p-2"><div class="text-[10px] text-blue-700">Agent / Other</div><div class="font-extrabold text-blue-900">₹{{ number_format((float)$offlineVsOnline['offline']['agent_commission'] + (float)$offlineVsOnline['offline']['other_office_share'], 2) }}</div></div>
+                        <div class="rounded-xl bg-[#FDF6EE] border border-[#D4A574]/40 p-2"><div class="text-[10px] text-[#8B6F7E]">Owner Payable</div><div class="font-extrabold text-[#442E3A]">₹{{ number_format((float)$offlineVsOnline['offline']['owner_payable'], 2) }}</div></div>
+                    </div>
+                </div>
+
+                <div class="rounded-2xl bg-white/95 border border-indigo-200/80 shadow-sm p-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-indigo-800">
+                            <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+                            Online Platform Summary ({{ $offlineVsOnline['online']['count'] }} Bookings)
+                        </span>
+                        <a href="{{ route('admin.reports.index', array_merge(request()->except('page'), ['tab' => 'bookings', 'channel' => 'online'])) }}" class="text-[11px] font-bold text-indigo-700 hover:underline">View List &rarr;</a>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs pt-1">
+                        <div class="rounded-xl bg-indigo-50/50 p-2"><div class="text-[10px] text-slate-500">Gross</div><div class="font-extrabold text-indigo-950">₹{{ number_format((float)$offlineVsOnline['online']['gross_fare'], 2) }}</div></div>
+                        <div class="rounded-xl bg-emerald-50/70 p-2"><div class="text-[10px] text-emerald-700">SLDR Comm.</div><div class="font-extrabold text-emerald-800">₹{{ number_format((float)$offlineVsOnline['online']['ldr_commission'], 2) }}</div></div>
+                        <div class="rounded-xl bg-purple-50/70 p-2"><div class="text-[10px] text-purple-700">Platform (15%)</div><div class="font-extrabold text-purple-900">₹{{ number_format((float)$offlineVsOnline['online']['platform_commission'], 2) }}</div></div>
+                        <div class="rounded-xl bg-indigo-50 border border-indigo-200 p-2"><div class="text-[10px] text-indigo-700">Owner Payable</div><div class="font-extrabold text-indigo-950">₹{{ number_format((float)$offlineVsOnline['online']['owner_payable'], 2) }}</div></div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Useful Live Reports Grid (2x2) — Replaces 3 Empty Cards -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <!-- 1. Channel-Wise Earnings Summary -->
@@ -358,9 +393,61 @@
 
         <!-- TAB 2: Booking Reports (Date/Bus/Route/Type/Passenger & Seats) -->
         <div x-show="tab === 'bookings'" x-cloak class="space-y-4">
+            <!-- Offline / Online Quick Filter Pills (Scoped strictly to Booking Reports) -->
+            <div class="rounded-2xl bg-white/95 border border-[#D4A574]/35 shadow-sm p-3.5 flex flex-wrap items-center justify-between gap-2 print:hidden">
+                <div class="inline-flex rounded-xl bg-[#F5F0EB] p-1 border border-[#D4A574]/35 text-xs font-bold">
+                    <a href="{{ route('admin.reports.index', array_filter(array_merge(request()->except(['channel', 'booking_type', 'page']), ['tab' => 'bookings']))) }}"
+                       class="px-3.5 py-1.5 rounded-lg transition {{ ($channel ?? '') === '' ? 'bg-[#442E3A] text-white shadow-2xs' : 'text-[#442E3A] hover:bg-white' }}">
+                        All ({{ ($offlineVsOnline['offline']['count'] ?? 0) + ($offlineVsOnline['online']['count'] ?? 0) }})
+                    </a>
+                    <a href="{{ route('admin.reports.index', array_filter(array_merge(request()->except(['booking_type', 'page']), ['tab' => 'bookings', 'channel' => 'offline']))) }}"
+                       class="px-3.5 py-1.5 rounded-lg transition {{ ($channel ?? '') === 'offline' ? 'bg-[#442E3A] text-white shadow-2xs' : 'text-[#442E3A] hover:bg-white' }}">
+                        Offline ({{ $offlineVsOnline['offline']['count'] ?? 0 }})
+                    </a>
+                    <a href="{{ route('admin.reports.index', array_filter(array_merge(request()->except(['booking_type', 'page']), ['tab' => 'bookings', 'channel' => 'online']))) }}"
+                       class="px-3.5 py-1.5 rounded-lg transition {{ ($channel ?? '') === 'online' ? 'bg-indigo-700 text-white shadow-2xs' : 'text-indigo-800 hover:bg-white' }}">
+                        Online ({{ $offlineVsOnline['online']['count'] ?? 0 }})
+                    </a>
+                </div>
+                @if(($channel ?? '') !== '' || $bookingType || $busId || $search)
+                    <a href="{{ route('admin.reports.index', array_filter(['tab' => 'bookings', 'from_date' => $fromDate, 'to_date' => $toDate])) }}"
+                       class="text-xs font-semibold text-[#8B6F7E] hover:text-[#442E3A]">Clear Booking Filters</a>
+                @endif
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="rounded-2xl bg-white/95 border border-slate-200 shadow-xs p-3.5">
+                    <div class="text-[10px] font-bold uppercase text-slate-500">Filtered Gross ({{ ($channel ?? '') !== '' ? ucfirst($channel) : 'All' }})</div>
+                    <div class="text-lg font-extrabold text-[#442E3A] mt-0.5">₹{{ number_format((float)$filteredReportSummary['gross_fare'], 2) }}</div>
+                    <div class="text-[11px] text-slate-500">{{ $filteredReportSummary['count'] }} bookings &bull; {{ $filteredReportSummary['seats'] }} seats</div>
+                </div>
+                <div class="rounded-2xl bg-white/95 border border-emerald-200 shadow-xs p-3.5">
+                    <div class="text-[10px] font-bold uppercase text-emerald-700">SLDR Commission</div>
+                    <div class="text-lg font-extrabold text-emerald-800 mt-0.5">₹{{ number_format((float)$filteredReportSummary['ldr_commission'], 2) }}</div>
+                    <div class="text-[11px] text-slate-500">Office income earned</div>
+                </div>
+                <div class="rounded-2xl bg-white/95 border border-indigo-200 shadow-xs p-3.5">
+                    <div class="text-[10px] font-bold uppercase text-indigo-700">Agent / Platform / Other</div>
+                    <div class="text-lg font-extrabold text-indigo-900 mt-0.5">₹{{ number_format((float)$filteredReportSummary['agent_commission'] + (float)$filteredReportSummary['platform_commission'] + (float)$filteredReportSummary['other_office_share'], 2) }}</div>
+                    <div class="text-[11px] text-slate-500">
+                        Plat ₹{{ number_format((float)$filteredReportSummary['platform_commission'], 0) }} &bull; Agt ₹{{ number_format((float)$filteredReportSummary['agent_commission'], 0) }} &bull; Oth ₹{{ number_format((float)$filteredReportSummary['other_office_share'], 0) }}
+                    </div>
+                </div>
+                <div class="rounded-2xl bg-white/95 border border-[#D4A574]/60 shadow-xs p-3.5">
+                    <div class="text-[10px] font-bold uppercase text-[#8B6F7E]">Net Owner Payable</div>
+                    <div class="text-lg font-extrabold text-[#442E3A] mt-0.5">₹{{ number_format((float)$filteredReportSummary['owner_payable'], 2) }}</div>
+                    <div class="text-[11px] text-slate-500">Before daily bus supplies</div>
+                </div>
+            </div>
+
             <div class="rounded-2xl bg-white/95 border border-sky-100 shadow-sm p-4 print:hidden">
-                <form method="GET" action="{{ route('admin.reports.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+                <form method="GET" action="{{ route('admin.reports.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
                     <input type="hidden" name="tab" value="bookings">
+                    <select name="channel" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold">
+                        <option value="">All Channels</option>
+                        <option value="offline" @selected(($channel ?? '') === 'offline')>Offline Only</option>
+                        <option value="online" @selected(($channel ?? '') === 'online')>Online Only</option>
+                    </select>
                     <input type="date" name="from_date" value="{{ $fromDate }}" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
                     <input type="date" name="to_date" value="{{ $toDate }}" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
                     <select name="booking_type" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
@@ -385,7 +472,7 @@
                     <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">By Booking Type</h3>
                     @forelse($bookingTypeBreakdown as $row)
                         <div class="flex justify-between py-1.5 border-b border-slate-100 last:border-0 text-xs">
-                            <span class="font-semibold text-ldr-navy">{{ $row['label'] }} ({{ $row['count'] }} / {{ $row['seats'] }} seats)</span>
+                            <span class="font-semibold text-ldr-navy">{{ $row['label'] }} ({{ $row['count'] }} &bull; {{ $row['seat_label'] ?? $row['seats'].' seats' }})</span>
                             <span class="font-bold">₹{{ number_format((float)$row['gross_fare'], 2) }}</span>
                         </div>
                     @empty
@@ -433,10 +520,18 @@
                                     <th class="px-4 py-2.5 text-left font-semibold">Passenger &amp; Seats</th>
                                     <th class="px-4 py-2.5 text-right font-semibold">Fare</th>
                                     <th class="px-4 py-2.5 text-right font-semibold">SLDR Comm.</th>
+                                    <th class="px-4 py-2.5 text-right font-semibold">Agent / Plat. / Cut</th>
+                                    <th class="px-4 py-2.5 text-right font-semibold">Net Payable</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
                                 @foreach($bookingsReport as $bk)
+                                    @php
+                                        $extraCuts = [];
+                                        if ((float)$bk->agent_commission_amount > 0) $extraCuts[] = 'Agt ₹'.number_format((float)$bk->agent_commission_amount, 2);
+                                        if ((float)$bk->platform_commission_amount > 0) $extraCuts[] = 'Plat ₹'.number_format((float)$bk->platform_commission_amount, 2);
+                                        if ((float)$bk->other_office_share_amount > 0) $extraCuts[] = 'Oth ₹'.number_format((float)$bk->other_office_share_amount, 2);
+                                    @endphp
                                     <tr class="hover:bg-sky-50/40">
                                         <td class="px-4 py-2.5">
                                             <a href="{{ route('admin.bookings.show', $bk) }}" class="font-bold text-sky-700 hover:underline">{{ $bk->booking_reference }}</a>
@@ -448,11 +543,27 @@
                                             <div class="text-[11px] text-slate-500">{{ $bk->route_name_snapshot }}</div>
                                         </td>
                                         <td class="px-4 py-2.5">
+                                            @php
+                                                $repSeatDisp = \App\DTOs\OwnerVoucherPdfDto::formatBookingSeatDisplay(
+                                                    (int) $bk->number_of_seats,
+                                                    (string) $bk->seat_numbers_summary
+                                                );
+                                            @endphp
                                             <div class="font-semibold text-slate-800">{{ $bk->customer_name }} ({{ $bk->customer_mobile }})</div>
-                                            <div class="text-[11px] text-slate-500">{{ $bk->number_of_seats }} seat(s): {{ $bk->seat_numbers_summary }}</div>
+                                            <div class="text-[11px] {{ $repSeatDisp['is_shared_sitting'] ? 'text-[#0F766E] font-semibold' : 'text-slate-500' }}">
+                                                {{ $repSeatDisp['headline'] }}@if($repSeatDisp['subtext']) &bull; {{ $repSeatDisp['subtext'] }}@endif
+                                            </div>
                                         </td>
                                         <td class="px-4 py-2.5 text-right font-bold">₹{{ number_format((float)$bk->total_fare, 2) }}</td>
                                         <td class="px-4 py-2.5 text-right font-bold text-emerald-700">₹{{ number_format((float)$bk->ldr_commission_amount, 2) }}</td>
+                                        <td class="px-4 py-2.5 text-right text-[11px] font-semibold text-indigo-700 whitespace-nowrap">{{ $extraCuts ? implode(' • ', $extraCuts) : '—' }}</td>
+                                        <td class="px-4 py-2.5 text-right font-extrabold text-ldr-navy whitespace-nowrap">
+                                            @if($bk->booking_type === \App\Enums\BookingType::OtherOffice)
+                                                ₹{{ number_format((float)$bk->other_office_share_amount, 2) }}
+                                            @else
+                                                ₹{{ number_format((float)$bk->owner_payable_before_supplies, 2) }}
+                                            @endif
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
